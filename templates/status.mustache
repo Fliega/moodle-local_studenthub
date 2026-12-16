@@ -1,0 +1,54 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/status
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Setup status and blueprint rollout.
+
+    Example context (json):
+    {"checks": [{"label": "Hub switched on", "detail": "Users can open the hub.", "ok": true, "warn": false, "bad": false,
+      "state": "OK", "fixurl": "#"}],
+     "rollout": [{"view": "student", "label": "Student", "widgets": 4, "locked": 1, "counter": 0, "url": "#"}],
+     "blueprintsurl": "#"}
+}}
+<h2 class="h4">{{#str}} status, local_studenthub {{/str}}</h2>
+<p class="text-body-secondary">{{#str}} status_intro, local_studenthub {{/str}}</p>
+<ul class="list-group mb-5">
+    {{#checks}}
+    <li class="list-group-item d-flex align-items-center gap-3">
+        <span class="badge {{#ok}}text-bg-success{{/ok}}{{#warn}}text-bg-warning{{/warn}}{{#bad}}text-bg-danger{{/bad}}">{{state}}</span>
+        <div class="me-auto"><div class="fw-semibold">{{label}}</div><div class="small text-body-secondary">{{detail}}</div></div>
+        {{#fixurl}}<a class="btn btn-sm btn-outline-secondary" href="{{fixurl}}">{{#str}} settings {{/str}}<span class="visually-hidden">: {{label}}</span></a>{{/fixurl}}
+    </li>
+    {{/checks}}
+</ul>
+<h2 class="h4">{{#str}} rollout, local_studenthub {{/str}}</h2>
+<p class="text-body-secondary">{{#str}} rollout_intro, local_studenthub, {{blueprintsurl}} {{/str}}</p>
+<table class="table">
+    <thead><tr><th scope="col">{{#str}} view, local_studenthub {{/str}}</th><th scope="col">{{#str}} widgets, local_studenthub {{/str}}</th>
+        <th scope="col">{{#str}} lockedwidgets, local_studenthub {{/str}}</th><th scope="col">{{#str}} rollouts, local_studenthub {{/str}}</th><th scope="col"></th></tr></thead>
+    <tbody>
+    {{#rollout}}
+    <tr><th scope="row">{{label}}</th><td>{{widgets}}</td><td>{{locked}}</td><td>{{counter}}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-danger" href="{{url}}">{{#str}} rolloutnow, local_studenthub {{/str}}<span class="visually-hidden">: {{label}}</span></a></td></tr>
+    {{/rollout}}
+    </tbody>
+</table>

@@ -1,0 +1,37 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/widget_admin_actions
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Shortcuts to common administration tasks.
+
+    Example context (json):
+    {"hasactions": true, "actions": [{"label": "Create a course", "url": "#", "icon": "plus"}]}
+}}
+<div class="card lsh-card">
+    <div class="card-body">
+        <h2 class="h5 card-title mb-3">{{#str}} widget_admin_actions, local_studenthub {{/str}}</h2>
+        {{^hasactions}}<p class="small text-body-secondary mb-0">{{#str}} noactions, local_studenthub {{/str}}</p>{{/hasactions}}
+        <div class="d-grid gap-2">
+            {{#actions}}<a class="btn btn-outline-secondary text-start lsh-action lsh-icon-{{icon}}" href="{{url}}">{{label}}</a>{{/actions}}
+        </div>
+    </div>
+</div>

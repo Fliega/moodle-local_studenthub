@@ -1,0 +1,339 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace local_studenthub\local;
+
+/**
+ * Data of the Teacher view: grading queue, course figures, engagement and inactive students.
+ *
+ * Course figures are cached per course in the application cache, so all teachers of a course share them,
+ * and they are purged when a submission or grade arrives in that course. Engagement figures are calculated
+ * by the scheduled task and read from the cache.
+ *
+ * @package    local_studenthub
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class teacher_data {
+
+    /** @var int Courses shown at most. */
+    public const MAX_COURSES = 30;
+
+    /** @var string[] Engagement dimensions in radar order. */
+    public const DIMENSIONS = ['completion', 'forum', 'quiz', 'attendance', 'ontime'];
+
+    /**
+     * Courses in which the user teaches, most recently used first.
+     *
+     * @param int $userid
+     * @return int[]
+     */
+    public static function courses(int $userid): array {
+        global $DB;
+        $ids = views::courses_with($userid, 'local/studenthub:viewteacher');
+        $last = $DB->get_records_menu('user_lastaccess', ['userid' => $userid], '', 'courseid, timeaccess');
+        usort($ids, static fn($a, $b) => ((int)($last[$b] ?? 0)) <=> ((int)($last[$a] ?? 0)));
+        return array_slice($ids, 0, self::MAX_COURSES);
+    }
+
+    /**
+     * Ids of the roles whose members are graded learners ($CFG->gradebookroles).
+     *
+     * @return int[]
+     */
+    public static function learner_roles(): array {
+        global $CFG;
+        return array_values(array_filter(array_map('intval', explode(',', (string)($CFG->gradebookroles ?? '')))));
+    }
+
+    /**
+     * Figures of courses, from the cache or calculated together for the missing ones.
+     *
+     * @param int[] $courseids
+     * @return array<int, array> Course id to students, percent, pending, inactive and per-assignment queue.
+     */
+    public static function course_figures(array $courseids): array {
+        global $DB;
+        if (!$courseids) {
+            return [];
+        }
+        $cache = \cache::make('local_studenthub', 'teacher_queues');
+        $found = array_filter($cache->get_many($courseids), 'is_array');
+        $missing = array_values(array_diff($courseids, array_keys($found)));
+        if (!$missing) {
+            return $found;
+        }
+        $roles = self::learner_roles() ?: [0];
+        [$cinsql, $cparams] = $DB->get_in_or_equal($missing, SQL_PARAMS_NAMED, 'c');
+        [$rinsql, $rparams] = $DB->get_in_or_equal($roles, SQL_PARAMS_NAMED, 'r');
+        $students = $DB->get_records_sql_menu("SELECT ctx.instanceid, COUNT(DISTINCT ra.userid)
+                                                 FROM {role_assignments} ra
+                                                 JOIN {context} ctx ON ctx.id = ra.contextid AND ctx.contextlevel = :level
+                                                WHERE ctx.instanceid $cinsql AND ra.roleid $rinsql
+                                             GROUP BY ctx.instanceid", ['level' => CONTEXT_COURSE] + $cparams + $rparams);
+        $trackable = $DB->get_records_sql_menu("SELECT course, COUNT(1) FROM {course_modules}
+                                                 WHERE course $cinsql AND completion > 0 AND visible = 1
+                                                       AND deletioninprogress = 0
+                                              GROUP BY course", $cparams);
+        $done = $DB->get_records_sql_menu("SELECT cm.course, COUNT(1)
+                                             FROM {course_modules_completion} cmc
+                                             JOIN {course_modules} cm ON cm.id = cmc.coursemoduleid
+                                            WHERE cm.course $cinsql AND cm.completion > 0 AND cm.visible = 1
+                                                  AND cm.deletioninprogress = 0 AND cmc.completionstate IN (1, 2)
+                                                  AND EXISTS (SELECT 1 FROM {role_assignments} ra
+                                                                JOIN {context} ctx ON ctx.id = ra.contextid
+                                                               WHERE ctx.contextlevel = :level AND ctx.instanceid = cm.course
+                                                                     AND ra.userid = cmc.userid AND ra.roleid $rinsql)
+                                         GROUP BY cm.course", ['level' => CONTEXT_COURSE] + $cparams + $rparams);
+        $since = time() - config::int('inactivedays') * DAYSECS;
+        $inactive = $DB->get_records_sql_menu("SELECT ctx.instanceid, COUNT(DISTINCT ra.userid)
+                                                 FROM {role_assignments} ra
+                                                 JOIN {context} ctx ON ctx.id = ra.contextid AND ctx.contextlevel = :level
+                                                 JOIN {user} u ON u.id = ra.userid AND u.deleted = 0 AND u.suspended = 0
+                                            LEFT JOIN {user_lastaccess} ula ON ula.userid = ra.userid
+                                                      AND ula.courseid = ctx.instanceid
+                                                WHERE ctx.instanceid $cinsql AND ra.roleid $rinsql
+                                                      AND (ula.id IS NULL OR ula.timeaccess < :since)
+                                             GROUP BY ctx.instanceid",
+            ['level' => CONTEXT_COURSE, 'since' => $since] + $cparams + $rparams);
+        $queues = self::grading_counts($missing);
+        $new = [];
+        foreach ($missing as $courseid) {
+            $count = (int)($students[$courseid] ?? 0);
+            $total = (int)($trackable[$courseid] ?? 0) * $count;
+            $new[$courseid] = [
+                'students' => $count,
+                'percent' => $total ? (int)round(100 * (int)($done[$courseid] ?? 0) / $total) : null,
+                'inactive' => (int)($inactive[$courseid] ?? 0),
+                'queue' => $queues[$courseid] ?? [],
+                'pending' => array_sum(array_column($queues[$courseid] ?? [], 'pending')),
+            ];
+        }
+        $cache->set_many($new);
+        return $found + $new;
+    }
+
+    /**
+     * Ungraded assignment submissions per assignment, one query for all courses.
+     *
+     * A submission waits for grading when it is the latest attempt, has been submitted, and has no grade or
+     * a grade older than the submission.
+     *
+     * @param int[] $courseids
+     * @return array<int, array[]> Course id to assignments with pending count, oldest submission and due date.
+     */
+    public static function grading_counts(array $courseids): array {
+        global $DB;
+        if (!$courseids) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
+        $rows = $DB->get_records_sql("SELECT a.id, a.course, a.name, a.duedate, COUNT(s.id) AS pending,
+                                             MIN(s.timemodified) AS oldest
+                                        FROM {assign} a
+                                        JOIN {assign_submission} s ON s.assignment = a.id AND s.latest = 1
+                                             AND s.status = 'submitted' AND s.userid <> 0
+                                   LEFT JOIN {assign_grades} g ON g.assignment = s.assignment AND g.userid = s.userid
+                                             AND g.attemptnumber = s.attemptnumber
+                                       WHERE a.course $insql
+                                             AND (g.id IS NULL OR g.grade IS NULL OR g.grade < 0 OR g.timemodified < s.timemodified)
+                                    GROUP BY a.id, a.course, a.name, a.duedate", $params);
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int)$row->course][] = ['assignid' => (int)$row->id, 'name' => (string)$row->name,
+                'duedate' => (int)$row->duedate, 'pending' => (int)$row->pending, 'oldest' => (int)$row->oldest];
+        }
+        return $out;
+    }
+
+    /**
+     * The grading queue across courses, filtered to assignments the user may grade.
+     *
+     * @param int $userid
+     * @return array{items: array[], total: int, courses: int, oldest: int}
+     */
+    public static function queue(int $userid): array {
+        $items = [];
+        foreach (self::course_figures(self::courses($userid)) as $courseid => $figures) {
+            if (!$figures['queue']) {
+                continue;
+            }
+            $modinfo = get_fast_modinfo($courseid, $userid);
+            $instances = $modinfo->get_instances_of('assign');
+            foreach ($figures['queue'] as $entry) {
+                $cm = $instances[$entry['assignid']] ?? null;
+                if (!$cm || !$cm->uservisible || !has_capability('mod/assign:grade', \context_module::instance($cm->id), $userid)) {
+                    continue;
+                }
+                $items[] = $entry + [
+                    'course' => format_string($modinfo->get_course()->fullname),
+                    'courseid' => $courseid,
+                    'activity' => $cm->get_formatted_name(),
+                    'url' => (new \moodle_url('/mod/assign/view.php', ['id' => $cm->id, 'action' => 'grader']))->out(false),
+                    'overdue' => $entry['duedate'] && $entry['duedate'] < time(),
+                ];
+            }
+        }
+        // Oldest due date first; assignments without a due date after those with one.
+        usort($items, static fn($a, $b) => [$a['duedate'] ?: PHP_INT_MAX, -$a['pending']] <=> [$b['duedate'] ?: PHP_INT_MAX, -$b['pending']]);
+        return [
+            'items' => $items,
+            'total' => array_sum(array_column($items, 'pending')),
+            'courses' => count(array_unique(array_column($items, 'courseid'))),
+            'oldest' => $items ? min(array_column($items, 'oldest')) : 0,
+        ];
+    }
+
+    /**
+     * Engagement figures of a course, calculated from the database. Used by the task, never by a page.
+     *
+     * @param int $courseid
+     * @param int|null $now
+     * @return array<string, int|null> Dimension to percent of students, null where the course has no such activity.
+     */
+    public static function compute_engagement(int $courseid, ?int $now = null): array {
+        global $DB;
+        $now ??= time();
+        $roles = self::learner_roles() ?: [0];
+        [$rinsql, $rparams] = $DB->get_in_or_equal($roles, SQL_PARAMS_NAMED, 'r');
+        $context = \context_course::instance($courseid);
+        $students = $DB->get_fieldset_sql("SELECT DISTINCT ra.userid FROM {role_assignments} ra
+                                            WHERE ra.contextid = :ctx AND ra.roleid $rinsql", ['ctx' => $context->id] + $rparams);
+        $count = count($students);
+        $out = array_fill_keys(self::DIMENSIONS, null);
+        if (!$count) {
+            return $out;
+        }
+        $month = $now - 30 * DAYSECS;
+        $figures = self::course_figures([$courseid])[$courseid];
+        $out['completion'] = $figures['percent'];
+        $stu = "SELECT ra.userid FROM {role_assignments} ra WHERE ra.contextid = :ctx2 AND ra.roleid $rinsql";
+        $base = ['ctx2' => $context->id] + $rparams;
+        if ($DB->record_exists('forum', ['course' => $courseid])) {
+            $posted = $DB->count_records_sql("SELECT COUNT(DISTINCT p.userid) FROM {forum_posts} p
+                                                JOIN {forum_discussions} d ON d.id = p.discussion
+                                               WHERE d.course = :course AND p.created > :since AND p.userid IN ($stu)",
+                ['course' => $courseid, 'since' => $month] + $base);
+            $out['forum'] = (int)round(100 * $posted / $count);
+        }
+        if ($DB->record_exists('quiz', ['course' => $courseid])) {
+            $attempted = $DB->count_records_sql("SELECT COUNT(DISTINCT qa.userid) FROM {quiz_attempts} qa
+                                                   JOIN {quiz} q ON q.id = qa.quiz
+                                                  WHERE q.course = :course AND qa.timestart > :since AND qa.preview = 0
+                                                        AND qa.userid IN ($stu)",
+                ['course' => $courseid, 'since' => $month] + $base);
+            $out['quiz'] = (int)round(100 * $attempted / $count);
+        }
+        $present = $DB->count_records_sql("SELECT COUNT(1) FROM {user_lastaccess}
+                                            WHERE courseid = :course AND timeaccess > :since AND userid IN ($stu)",
+            ['course' => $courseid, 'since' => $now - 7 * DAYSECS] + $base);
+        $out['attendance'] = (int)round(100 * $present / $count);
+        $due = $DB->get_record_sql("SELECT COUNT(s.id) AS total,
+                                           SUM(CASE WHEN a.duedate = 0 OR s.timemodified <= a.duedate THEN 1 ELSE 0 END) AS ontime
+                                      FROM {assign_submission} s
+                                      JOIN {assign} a ON a.id = s.assignment
+                                     WHERE a.course = :course AND s.status = 'submitted' AND s.latest = 1
+                                           AND s.timemodified > :since AND s.userid IN ($stu)",
+            ['course' => $courseid, 'since' => $month] + $base);
+        if ((int)$due->total > 0) {
+            $out['ontime'] = (int)round(100 * (int)$due->ontime / (int)$due->total);
+        }
+        return $out;
+    }
+
+    /**
+     * Engagement of the user's courses from the cache, averaged; courses not yet calculated are queued.
+     *
+     * @param int $userid
+     * @return array{dimensions: array, inactive: int, courses: array[], pending: bool}
+     */
+    public static function engagement(int $userid): array {
+        $courseids = self::courses($userid);
+        $cache = \cache::make('local_studenthub', 'course_engagement');
+        $values = $cache->get_many($courseids);
+        $sums = array_fill_keys(self::DIMENSIONS, []);
+        $pending = false;
+        foreach ($courseids as $courseid) {
+            $entry = $values[$courseid] ?? false;
+            if (!is_array($entry)) {
+                $pending = true;
+                $task = new \local_studenthub\task\compute_course_engagement();
+                $task->set_custom_data(['courseid' => $courseid]);
+                // Identical tasks are queued once, however many teachers open the page.
+                \core\task\manager::queue_adhoc_task($task, true);
+                continue;
+            }
+            foreach (self::DIMENSIONS as $dimension) {
+                if ($entry[$dimension] !== null) {
+                    $sums[$dimension][] = (int)$entry[$dimension];
+                }
+            }
+        }
+        $dimensions = [];
+        foreach (self::DIMENSIONS as $dimension) {
+            $dimensions[] = ['key' => $dimension, 'label' => get_string('dim_' . $dimension, 'local_studenthub'),
+                'value' => $sums[$dimension] ? (int)round(array_sum($sums[$dimension]) / count($sums[$dimension])) : null];
+        }
+        $courses = [];
+        $inactive = 0;
+        foreach (self::course_figures($courseids) as $courseid => $figures) {
+            $context = \context_course::instance($courseid);
+            if ($figures['inactive'] > 0 && has_capability('local/studenthub:messageinactive', $context, $userid)) {
+                $courses[] = ['id' => $courseid, 'name' => format_string(get_course($courseid)->fullname, true,
+                    ['context' => $context]), 'inactive' => $figures['inactive']];
+                $inactive += $figures['inactive'];
+            }
+        }
+        return ['dimensions' => $dimensions, 'inactive' => $inactive, 'courses' => $courses, 'pending' => $pending];
+    }
+
+    /**
+     * Students of a course who have not opened it for the given number of days.
+     *
+     * @param int $courseid
+     * @param int $days
+     * @return \stdClass[] User records.
+     */
+    public static function inactive_students(int $courseid, int $days): array {
+        global $DB;
+        $roles = self::learner_roles() ?: [0];
+        [$rinsql, $rparams] = $DB->get_in_or_equal($roles, SQL_PARAMS_NAMED, 'r');
+        $context = \context_course::instance($courseid);
+        // The name fields come with a leading comma.
+        $fields = \core_user\fields::for_name()->get_sql('u')->selects;
+        return $DB->get_records_sql("SELECT DISTINCT u.id, u.email, u.mailformat, u.maildisplay, u.auth, u.suspended,
+                                            u.deleted, u.emailstop $fields
+                                       FROM {role_assignments} ra
+                                       JOIN {user} u ON u.id = ra.userid AND u.deleted = 0 AND u.suspended = 0
+                                  LEFT JOIN {user_lastaccess} ula ON ula.userid = u.id AND ula.courseid = :course
+                                      WHERE ra.contextid = :ctx AND ra.roleid $rinsql
+                                            AND (ula.id IS NULL OR ula.timeaccess < :since)",
+            ['course' => $courseid, 'ctx' => $context->id, 'since' => time() - $days * DAYSECS] + $rparams);
+    }
+
+    /**
+     * Forgets the cached figures of a course.
+     *
+     * @param int $courseid
+     * @return void
+     */
+    public static function purge_course(int $courseid): void {
+        \cache::make('local_studenthub', 'teacher_queues')->delete($courseid);
+    }
+}

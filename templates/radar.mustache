@@ -1,0 +1,47 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/radar
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Radar chart drawn from geometry calculated on the server (local_studenthub\local\charts::radar).
+
+    Example context (json):
+    {
+        "hasradar": true, "cx": 120, "cy": 100, "charttitle": "Progress per subject",
+        "rings": [{"points": "120,34 183,80 159,153 81,153 57,80"}],
+        "spokes": [{"x": 120, "y": 34}, {"x": 183, "y": 80}, {"x": 159, "y": 153}, {"x": 81, "y": 153}, {"x": 57, "y": 80}],
+        "labels": [{"x": 120, "y": 23, "anchor": "middle", "text": "Informatik", "full": "Informatik", "value": 84}],
+        "polygon": "120,45 170,84 150,140 95,135 70,85", "dots": [{"x": 120, "y": 45}]
+    }
+}}
+<figure class="lsh-radar mb-0">
+    <svg viewBox="-55 0 350 200" role="img" aria-labelledby="lsh-radar-{{uniqid}}">
+        <title id="lsh-radar-{{uniqid}}">{{charttitle}}</title>
+        {{#rings}}<polygon class="lsh-radar-ring" points="{{points}}"/>{{/rings}}
+        {{#spokes}}<line class="lsh-radar-spoke" x1="{{cx}}" y1="{{cy}}" x2="{{x}}" y2="{{y}}"/>{{/spokes}}
+        <polygon class="lsh-radar-value" points="{{polygon}}"/>
+        {{#dots}}<circle class="lsh-radar-dot" cx="{{x}}" cy="{{y}}" r="3"/>{{/dots}}
+        {{#labels}}<text class="lsh-radar-label" x="{{x}}" y="{{y}}" text-anchor="{{anchor}}">{{text}}</text>{{/labels}}
+    </svg>
+    <figcaption class="visually-hidden">
+        <ul>{{#labels}}<li>{{full}}: {{value}} %</li>{{/labels}}</ul>
+    </figcaption>
+</figure>

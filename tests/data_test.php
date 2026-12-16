@@ -1,0 +1,181 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace local_studenthub;
+
+use core_external\external_api;
+use local_studenthub\local\admin_data;
+use local_studenthub\local\student_data;
+use local_studenthub\local\teacher_data;
+use local_studenthub\widgets\registry;
+
+/**
+ * Widget data: progress, grading queue, engagement, KPIs, and every widget rendering through the AJAX path.
+ *
+ * @package    local_studenthub
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_studenthub\local\student_data
+ * @covers     \local_studenthub\local\teacher_data
+ * @covers     \local_studenthub\local\admin_data
+ * @covers     \local_studenthub\external\load_widget
+ */
+final class data_test extends \advanced_testcase {
+
+    /**
+     * A course with three tracked pages, a student who completed one, a teacher and an assignment with a submission.
+     *
+     * @return array
+     */
+    private function setup_course(): array {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/mod/assign/tests/generator.php');
+        $CFG->enablecompletion = 1;
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1, 'fullname' => 'Grundlagen der Statistik']);
+        $pages = [];
+        foreach (['Kapitel 1', 'Kapitel 2', 'Kapitel 3'] as $name) {
+            $pages[] = $gen->create_module('page', ['course' => $course->id, 'name' => $name,
+                'completion' => COMPLETION_TRACKING_MANUAL]);
+        }
+        $student = $gen->create_and_enrol($course, 'student', ['firstname' => 'Lena', 'lastname' => 'Müller']);
+        $teacher = $gen->create_and_enrol($course, 'editingteacher', ['firstname' => 'James', 'lastname' => 'Carter']);
+        $completion = new \completion_info($course);
+        $cm = get_coursemodule_from_instance('page', $pages[0]->id);
+        $completion->update_state($cm, COMPLETION_COMPLETE, $student->id);
+        $this->setUser($student);
+        $DB->insert_record('user_lastaccess', ['userid' => $student->id, 'courseid' => $course->id, 'timeaccess' => time()]);
+
+        $assign = $gen->create_module('assign', ['course' => $course->id, 'name' => 'Laborbericht 2',
+            'assignsubmission_onlinetext_enabled' => 1, 'duedate' => time() + DAYSECS]);
+        /** @var \mod_assign_generator $assigngen */
+        $assigngen = $gen->get_plugin_generator('mod_assign');
+        $assigngen->create_submission(['userid' => $student->id, 'cmid' => $assign->cmid, 'onlinetext' => 'Mein Bericht']);
+        $assigngen->submit(['userid' => $student->id, 'cmid' => $assign->cmid]);
+        return [$course, $student, $teacher, $pages];
+    }
+
+    /**
+     * Progress and the activity to resume.
+     */
+    public function test_student_data(): void {
+        $this->resetAfterTest();
+        [$course, $student] = $this->setup_course();
+        $data = student_data::build((int)$student->id);
+        $this->assertCount(1, $data['courses']);
+        $item = $data['courses'][0];
+        $this->assertSame(25, $item['percent'], 'One of four tracked activities (three pages and the assignment) done.');
+        $this->assertSame('Kapitel 2', $item['next']);
+        $this->assertSame('resume', $item['action']);
+        $this->assertNotNull($data['resume']);
+        $this->assertSame('Grundlagen der Statistik', $data['resume']['fullname']);
+
+        // Cached, then purged by a completion event.
+        student_data::get((int)$student->id);
+        $completion = new \completion_info($course);
+        $this->assertNotFalse(\cache::make('local_studenthub', 'student_dashboard')->get((int)$student->id));
+        foreach (get_fast_modinfo($course)->get_instances_of('page') as $pagecm) {
+            $completion->update_state($pagecm, COMPLETION_COMPLETE, $student->id);
+        }
+        $this->assertFalse(\cache::make('local_studenthub', 'student_dashboard')->get((int)$student->id));
+        $this->assertSame(75, student_data::get((int)$student->id)['courses'][0]['percent']);
+    }
+
+    /**
+     * The grading queue counts the submission and empties when it is graded.
+     */
+    public function test_grading_queue(): void {
+        $this->resetAfterTest();
+        [$course, $student, $teacher] = $this->setup_course();
+        $this->setUser($teacher);
+        $queue = teacher_data::queue((int)$teacher->id);
+        $this->assertSame(1, $queue['total']);
+        $this->assertSame('Laborbericht 2', $queue['items'][0]['activity']);
+        $figures = teacher_data::course_figures([(int)$course->id])[(int)$course->id];
+        $this->assertSame(1, $figures['students']);
+        $this->assertSame(1, $figures['pending']);
+
+        // Grading purges the course entry through the observer.
+        $assigncm = get_fast_modinfo($course)->get_instances_of('assign');
+        $cm = reset($assigncm);
+        $assign = new \assign(\context_module::instance($cm->id), $cm, $course);
+        $grade = $assign->get_user_grade((int)$student->id, true);
+        $grade->grade = 80;
+        $assign->update_grade($grade);
+        \core\event\user_graded::create_from_grade(\grade_grade::fetch(['userid' => $student->id,
+            'itemid' => \grade_item::fetch(['iteminstance' => $cm->instance, 'itemmodule' => 'assign'])->id]))->trigger();
+        $this->assertSame(0, teacher_data::queue((int)$teacher->id)['total']);
+    }
+
+    /**
+     * Engagement figures and the inactive student list.
+     */
+    public function test_engagement(): void {
+        $this->resetAfterTest();
+        [$course, $student] = $this->setup_course();
+        $figures = teacher_data::compute_engagement((int)$course->id);
+        $this->assertSame(100, $figures['attendance'], 'The student opened the course today.');
+        $this->assertNull($figures['quiz'], 'The course has no quiz.');
+        $this->assertSame([], teacher_data::inactive_students((int)$course->id, 7));
+        $this->assertCount(1, teacher_data::inactive_students((int)$course->id, -1));
+        unset($student);
+    }
+
+    /**
+     * Site KPIs come only from the task; a page queues the calculation.
+     */
+    public function test_admin_kpis(): void {
+        $this->resetAfterTest();
+        [$course] = $this->setup_course();
+        $this->assertNull(admin_data::get());
+        $this->assertCount(1, \core\task\manager::get_adhoc_tasks(task\compute_site_kpis::class));
+        $sink = $this->redirectEvents();
+        (new task\aggregate_analytics())->execute();
+        $this->assertCount(1, array_filter($sink->get_events(), static fn($e) => $e instanceof event\analytics_aggregated));
+        $data = admin_data::get();
+        $this->assertNotNull($data);
+        $this->assertArrayHasKey('active', $data);
+        $this->assertCount(7, $data['days']);
+        $engagement = \cache::make('local_studenthub', 'course_engagement')->get((int)$course->id);
+        $this->assertIsArray($engagement, 'The course opened today was calculated.');
+    }
+
+    /**
+     * Every widget of every view renders through the AJAX path for a user who has the view.
+     */
+    public function test_widgets_render(): void {
+        global $OUTPUT;
+        $this->resetAfterTest();
+        [, $student, $teacher] = $this->setup_course();
+        (new task\aggregate_analytics())->execute();
+        foreach (['student' => $student, 'teacher' => $teacher, 'admin' => get_admin()] as $view => $user) {
+            $this->setUser($user);
+            \cache::make('local_studenthub', 'views')->purge();
+            foreach (registry::for_view($view) as $name => $widget) {
+                $result = external_api::call_external_function('local_studenthub_load_widget', ['view' => $view, 'name' => $name]);
+                $this->assertFalse($result['error'], $name . ': ' . json_encode($result));
+                $html = $OUTPUT->render_from_template($result['data']['template'], json_decode($result['data']['data'], true));
+                $this->assertNotEmpty($html, $name);
+            }
+        }
+        $this->setUser($student);
+        $result = external_api::call_external_function('local_studenthub_load_widget', ['view' => 'teacher', 'name' => 'grading_queue']);
+        $this->assertTrue($result['error'], 'A student cannot load Teacher widgets.');
+    }
+}

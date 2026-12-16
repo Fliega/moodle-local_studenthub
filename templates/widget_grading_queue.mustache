@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/widget_grading_queue
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Submissions waiting for grading across the teacher's courses.
+
+    Example context (json):
+    {
+        "hasitems": true, "summary": "18 submissions waiting across 3 courses", "waiting": "2 days", "nextdue": "Friday",
+        "more": 0,
+        "items": [{"course": "Neural Networks", "activity": "Lab 2 submission", "pendinglabel": "11 waiting", "due": "10/10/26",
+                   "overdue": true, "url": "#", "first": true}]
+    }
+}}
+<div class="card lsh-card lsh-accent lsh-accent-warning">
+    <div class="card-body">
+        <h2 class="h5 card-title mb-3">{{#str}} widget_grading_queue, local_studenthub {{/str}}</h2>
+        {{^hasitems}}<p class="text-body-secondary mb-0">{{#str}} nothingtograde, local_studenthub {{/str}}</p>{{/hasitems}}
+        {{#hasitems}}
+        <div class="alert alert-warning py-2 mb-3" role="status">{{summary}}</div>
+        <ul class="list-group list-group-flush mb-2">
+            {{#items}}
+            <li class="list-group-item d-flex align-items-center gap-3 px-0">
+                <div class="flex-grow-1 lsh-min0">
+                    <span class="fw-semibold">{{course}}:</span> {{activity}} ({{pendinglabel}})
+                    {{#due}}<span class="small {{#overdue}}text-danger{{/overdue}}{{^overdue}}text-body-secondary{{/overdue}}"> · {{#str}} duedate, local_studenthub, {{due}} {{/str}}</span>{{/due}}
+                </div>
+                <a class="btn btn-primary btn-sm" href="{{url}}">{{#first}}{{#str}} gradenow, local_studenthub {{/str}}{{/first}}{{^first}}{{#str}} grade, local_studenthub {{/str}}{{/first}}<span class="visually-hidden">: {{activity}}</span></a>
+            </li>
+            {{/items}}
+        </ul>
+        {{#more}}<p class="small text-body-secondary">{{#str}} moreassignments, local_studenthub, {{more}} {{/str}}</p>{{/more}}
+        <div class="d-flex flex-wrap gap-4 small text-body-secondary border-top pt-3">
+            {{#waiting}}<span>{{#str}} oldestwaiting, local_studenthub, {{waiting}} {{/str}}</span>{{/waiting}}
+            {{#nextdue}}<span>{{#str}} nextdeadline, local_studenthub, {{nextdue}} {{/str}}</span>{{/nextdue}}
+        </div>
+        {{/hasitems}}
+    </div>
+</div>

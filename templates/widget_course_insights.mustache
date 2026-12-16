@@ -1,0 +1,57 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/widget_course_insights
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The teacher's courses with students, average progress and pending grades.
+
+    Example context (json):
+    {
+        "hascourses": true, "more": false, "morelabel": "Show all 12 courses", "allcoursesurl": "#",
+        "courses": [{"id": 3, "fullname": "Advanced Networking", "url": "#", "studentslabel": "84 students",
+                     "percent": 92, "hasprogress": true, "pending": 4, "pendinglabel": "4 pending grades",
+                     "canadmin": true, "adminurl": "#", "image": ""}]
+    }
+}}
+<section class="lsh-plain" aria-labelledby="lsh-insights-title">
+    <h2 class="h5 mb-3" id="lsh-insights-title">{{#str}} widget_course_insights, local_studenthub {{/str}}</h2>
+    {{^hascourses}}<p class="text-body-secondary">{{#str}} noteaching, local_studenthub {{/str}}</p>{{/hascourses}}
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3">
+        {{#courses}}
+        <div class="col">
+            <div class="card h-100 lsh-card">
+                <div class="card-body d-flex flex-column">
+                    <a class="fw-semibold text-reset text-decoration-none lsh-coursetitle mb-2" href="{{url}}">{{fullname}}</a>
+                    <div class="small text-body-secondary mb-1">{{studentslabel}}{{#hasprogress}} · {{#str}} avgprogress, local_studenthub, {{percent}} {{/str}}{{/hasprogress}}</div>
+                    {{#hasprogress}}
+                    <div class="progress lsh-progress mb-2" role="progressbar" aria-label="{{#str}} progressof, local_studenthub, {{fullname}} {{/str}}"
+                        aria-valuenow="{{percent}}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{percent}}%"></div></div>
+                    {{/hasprogress}}
+                    <div class="small mb-3">{{pendinglabel}}</div>
+                    {{#canadmin}}<a class="btn btn-primary btn-sm w-100 mt-auto" href="{{adminurl}}">{{#str}} courseadmin, local_studenthub {{/str}}<span class="visually-hidden">: {{fullname}}</span></a>{{/canadmin}}
+                    {{^canadmin}}<a class="btn btn-outline-primary btn-sm w-100 mt-auto" href="{{url}}">{{#str}} gotocourse, local_studenthub {{/str}}<span class="visually-hidden">: {{fullname}}</span></a>{{/canadmin}}
+                </div>
+            </div>
+        </div>
+        {{/courses}}
+    </div>
+    {{#more}}<div class="text-end mt-2"><a class="small" href="{{allcoursesurl}}">{{morelabel}}</a></div>{{/more}}
+</section>

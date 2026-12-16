@@ -1,0 +1,75 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/widget_student_hero
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    "Continue where you left off" with the next live session.
+
+    Example context (json):
+    {
+        "hasresume": true, "hascourses": true,
+        "resume": {"fullname": "Neuronale Netze und Deep Learning", "next": "Module 4: Neural Networks and Ethics",
+                   "nexturl": "#", "percent": 72, "remainingtime": "12 mins", "actionurl": "#", "icon": ""},
+        "haslive": true,
+        "live": {"name": "Advanced AI workshop", "provider": "BigBlueButton", "url": "#", "seconds": 522, "running": false,
+                 "startlabel": "Today, 10:15"},
+        "streak": 14, "hasstreak": true, "completed": 3, "creditlabel": "3 courses completed"
+    }
+}}
+<div class="card lsh-card lsh-accent">
+    <div class="card-body">
+        <h2 class="h5 card-title mb-3">{{#str}} widget_student_hero, local_studenthub {{/str}}</h2>
+        <div class="row g-4">
+            <div class="{{#haslive}}col-md-7{{/haslive}}{{^haslive}}col-12{{/haslive}}">
+                {{#hasresume}}{{#resume}}
+                <div class="small text-uppercase text-body-secondary lsh-eyebrow">{{#str}} continuewhere, local_studenthub {{/str}}</div>
+                <p class="h4 mb-1 lsh-hero-title">{{next}}</p>
+                <p class="text-body-secondary mb-3">{{#str}} incourse, local_studenthub, {{fullname}} {{/str}}</p>
+                <p class="small mb-1">{{#str}} percentcomplete, local_studenthub, {{percent}} {{/str}}{{#remainingtime}} · {{#str}} remainingtime, local_studenthub, {{remainingtime}} {{/str}}{{/remainingtime}}</p>
+                <div class="progress lsh-progress mb-3" role="progressbar" aria-label="{{#str}} progress, local_studenthub {{/str}}"
+                    aria-valuenow="{{percent}}" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" style="width: {{percent}}%"></div>
+                </div>
+                <a class="btn btn-primary" href="{{actionurl}}">{{#str}} resumeactivity, local_studenthub {{/str}} <span aria-hidden="true">→</span></a>
+                {{/resume}}{{/hasresume}}
+                {{^hasresume}}
+                <p class="text-body-secondary mb-0">{{#hascourses}}{{#str}} nothingtoresume, local_studenthub {{/str}}{{/hascourses}}{{^hascourses}}{{#str}} nocourses, local_studenthub {{/str}}{{/hascourses}}</p>
+                {{/hasresume}}
+            </div>
+            {{#haslive}}{{#live}}
+            <div class="col-md-5">
+                <div class="lsh-live border rounded-3 p-3 h-100" data-region="live" data-seconds="{{seconds}}">
+                    <p class="fw-semibold mb-1">
+                        {{#running}}<span class="badge text-bg-danger me-1">{{#str}} livenow, local_studenthub {{/str}}</span>{{/running}}
+                        {{^running}}{{#str}} livein, local_studenthub {{/str}} <span data-region="countdown">{{seconds}}</span>{{/running}}
+                    </p>
+                    <p class="small mb-3">{{name}} ({{provider}})</p>
+                    <a class="btn btn-primary w-100" href="{{url}}">{{#str}} joinlive, local_studenthub {{/str}}</a>
+                </div>
+            </div>
+            {{/live}}{{/haslive}}
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            {{#hasstreak}}<span class="badge rounded-pill text-bg-light border lsh-chip">{{#str}} streakdays, local_studenthub, {{streak}} {{/str}}</span>{{/hasstreak}}
+            <span class="badge rounded-pill text-bg-light border lsh-chip">{{creditlabel}}</span>
+        </div>
+    </div>
+</div>

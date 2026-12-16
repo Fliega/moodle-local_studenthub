@@ -1,0 +1,203 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/hub
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The hub page. Widgets of the main column span 8 of 12 grid columns, side widgets 4.
+
+    Example context (json):
+    {
+        "view": "student", "viewlabel": "Student", "greeting": "Welcome back, Lena · Monday, 12 October 2026",
+        "hasswitcher": true,
+        "switcher": [{"view": "student", "label": "Student", "url": "#", "active": true},
+                     {"view": "teacher", "label": "Teacher", "url": "#"}],
+        "shortcuts": [{"index": 0, "label": "Lab forum", "url": "/mod/forum/view.php?id=4", "href": "#"}],
+        "canpin": true, "searchplaceholder": "Search my courses, activities, deadlines and forums", "aiavailable": false,
+        "hasbroadcast": false, "broadcast": "", "broadcastclass": "info", "density": "airy", "compact": false,
+        "main": [{"name": "student_hero", "title": "Continue where you left off", "hidden": false, "locked": true,
+                  "async": false, "html": "<div class='card'></div>"}],
+        "side": [{"name": "momentum", "title": "Learning momentum", "hidden": false, "locked": false, "async": true, "html": ""}],
+        "drawermain": [{"name": "student_hero", "title": "Continue where you left off", "visible": true, "locked": true}],
+        "drawerside": [{"name": "momentum", "title": "Learning momentum", "visible": true, "locked": false}],
+        "personal": false
+    }
+}}
+<div class="lsh-hub lsh-density-{{density}}" data-region="lsh-hub" data-view="{{view}}">
+    <div class="lsh-header d-flex flex-wrap align-items-center gap-3 mb-3">
+        <h1 class="lsh-greeting h2 mb-0 me-auto">{{greeting}}</h1>
+        <div class="form-check form-switch lsh-customize-toggle mb-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="lsh-customize" data-action="customize"
+                aria-controls="lsh-drawer" aria-expanded="false">
+            <label class="form-check-label" for="lsh-customize">{{#str}} customizehub, local_studenthub {{/str}}</label>
+        </div>
+    </div>
+
+    {{#hasbroadcast}}
+    <div class="alert alert-{{broadcastclass}} lsh-broadcast" role="status">{{{broadcast}}}</div>
+    {{/hasbroadcast}}
+
+    {{#hasswitcher}}
+    <nav class="lsh-switcher mb-3" aria-label="{{#str}} switchview, local_studenthub {{/str}}">
+        <ul class="nav nav-pills d-inline-flex rounded-pill p-1">
+            {{#switcher}}
+            <li class="nav-item"><a class="nav-link rounded-pill {{#active}}active{{/active}}" href="{{url}}"
+                {{#active}}aria-current="page"{{/active}}>{{label}}</a></li>
+            {{/switcher}}
+        </ul>
+    </nav>
+    {{/hasswitcher}}
+
+    <div class="lsh-toolbar d-flex flex-wrap align-items-center gap-2 pb-3 mb-4 border-bottom">
+        <ul class="lsh-shortcuts list-unstyled d-flex flex-wrap gap-2 mb-0 me-auto" data-region="shortcuts"
+            aria-label="{{#str}} shortcuts, local_studenthub {{/str}}">
+            {{#shortcuts}}
+            <li class="lsh-shortcut" data-index="{{index}}">
+                <a class="btn btn-sm btn-outline-secondary rounded-3" href="{{href}}">{{label}}</a>
+                <button type="button" class="btn btn-sm btn-link lsh-unpin p-0 ms-1" data-action="unpin" data-index="{{index}}"
+                    title="{{#str}} unpin, local_studenthub, {{label}} {{/str}}">
+                    <span aria-hidden="true">&times;</span>
+                    <span class="visually-hidden">{{#str}} unpin, local_studenthub, {{label}} {{/str}}</span>
+                </button>
+            </li>
+            {{/shortcuts}}
+            <li class="lsh-pin" {{^canpin}}hidden{{/canpin}}>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" data-action="pin"
+                    aria-expanded="false" aria-controls="lsh-pinform">+ {{#str}} pinshortcut, local_studenthub {{/str}}</button>
+            </li>
+        </ul>
+        <form class="lsh-search d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0" role="search" data-region="searchform">
+            <div class="input-group">
+                <label class="visually-hidden" for="lsh-q">{{#str}} search {{/str}}</label>
+                <input type="search" class="form-control" id="lsh-q" name="q" autocomplete="off" minlength="2"
+                    placeholder="{{searchplaceholder}}" aria-describedby="lsh-q-key" aria-controls="lsh-results">
+                <span class="input-group-text lsh-kbd d-none d-md-flex" id="lsh-q-key"><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>K</kbd></span>
+            </div>
+            {{#aiavailable}}
+            <div class="form-check form-switch mb-0 text-nowrap">
+                <input class="form-check-input" type="checkbox" role="switch" id="lsh-ai" name="ai">
+                <label class="form-check-label small" for="lsh-ai">{{#str}} askai, local_studenthub {{/str}}</label>
+            </div>
+            {{/aiavailable}}
+            <button type="submit" class="btn btn-primary">{{#str}} search {{/str}}</button>
+        </form>
+    </div>
+
+    <form class="lsh-pinform card card-body mb-4" id="lsh-pinform" data-region="pinform" hidden>
+        <div class="row g-2 align-items-end">
+            <div class="col-sm-4">
+                <label class="form-label" for="lsh-pinlabel">{{#str}} shortcutlabel, local_studenthub {{/str}}</label>
+                <input class="form-control" id="lsh-pinlabel" name="label" maxlength="40" required>
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label" for="lsh-pinurl">{{#str}} shortcuturl, local_studenthub {{/str}}</label>
+                <input class="form-control" id="lsh-pinurl" name="url" required placeholder="/mod/forum/view.php?id=12"
+                    aria-describedby="lsh-pinurl-help">
+            </div>
+            <div class="col-sm-2 d-grid">
+                <button type="submit" class="btn btn-primary">{{#str}} pin, local_studenthub {{/str}}</button>
+            </div>
+        </div>
+        <div class="form-text" id="lsh-pinurl-help">{{#str}} shortcuturl_help, local_studenthub {{/str}}</div>
+    </form>
+
+    <div class="lsh-results card mb-4" id="lsh-results" data-region="results" hidden aria-live="polite"></div>
+
+    <div class="row g-4 lsh-grid">
+        <div class="col-lg-8 lsh-column" data-column="main">
+            {{#main}}{{> local_studenthub/widget_slot }}{{/main}}
+        </div>
+        <div class="col-lg-4 lsh-column" data-column="side">
+            {{#side}}{{> local_studenthub/widget_slot }}{{/side}}
+        </div>
+    </div>
+
+    <aside class="lsh-drawer border-start shadow" id="lsh-drawer" data-region="drawer" role="dialog" aria-modal="false"
+        aria-labelledby="lsh-drawer-title" hidden>
+        <div class="d-flex align-items-center mb-3">
+            <h2 class="h5 mb-0 me-auto" id="lsh-drawer-title">{{#str}} customizehub, local_studenthub {{/str}}</h2>
+            <button type="button" class="btn-close" data-action="closedrawer"
+                aria-label="{{#str}} closebuttontitle {{/str}}"></button>
+        </div>
+        <div class="lsh-saved alert alert-success py-2 small" data-region="savestate" role="status" hidden>
+            {{#str}} savedtoprofile, local_studenthub {{/str}}</div>
+        <h3 class="h6 mt-3">{{#str}} widgetvisibility, local_studenthub {{/str}}</h3>
+        <p class="small text-body-secondary mb-2">{{#str}} dragtoreorder, local_studenthub {{/str}}</p>
+        <h4 class="small text-body-secondary text-uppercase mt-3 mb-2" id="lsh-col-main">{{#str}} column_main, local_studenthub {{/str}}</h4>
+        <ul class="list-unstyled lsh-widgetlist" data-region="widgetlist" data-column="main" aria-labelledby="lsh-col-main">
+            {{#drawermain}}
+            <li class="lsh-widgetitem d-flex align-items-center gap-2 border rounded-3 p-2 mb-2" data-widget="{{name}}"
+                draggable="true">
+                <span class="lsh-handle text-body-secondary" aria-hidden="true">⋮⋮</span>
+                <div class="me-auto">
+                    <div class="fw-semibold small">{{title}}</div>
+                    {{#locked}}<div class="small text-body-secondary">{{#str}} lockedbyadmin, local_studenthub {{/str}}</div>{{/locked}}
+                </div>
+                <div class="btn-group btn-group-sm" role="group" aria-label="{{#str}} moveitem, local_studenthub, {{title}} {{/str}}">
+                    <button type="button" class="btn btn-outline-secondary" data-action="moveup"
+                        title="{{#str}} moveup, local_studenthub, {{title}} {{/str}}">↑<span class="visually-hidden">{{#str}} moveup, local_studenthub, {{title}} {{/str}}</span></button>
+                    <button type="button" class="btn btn-outline-secondary" data-action="movedown"
+                        title="{{#str}} movedown, local_studenthub, {{title}} {{/str}}">↓<span class="visually-hidden">{{#str}} movedown, local_studenthub, {{title}} {{/str}}</span></button>
+                </div>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" role="switch" data-action="togglewidget"
+                        id="lsh-show-{{name}}" {{#visible}}checked{{/visible}} {{#locked}}disabled{{/locked}}>
+                    <label class="visually-hidden" for="lsh-show-{{name}}">{{#str}} showwidget, local_studenthub, {{title}} {{/str}}</label>
+                </div>
+            </li>
+            {{/drawermain}}
+        </ul>
+        <h4 class="small text-body-secondary text-uppercase mt-3 mb-2" id="lsh-col-side">{{#str}} column_side, local_studenthub {{/str}}</h4>
+        <ul class="list-unstyled lsh-widgetlist" data-region="widgetlist" data-column="side" aria-labelledby="lsh-col-side">
+            {{#drawerside}}
+            <li class="lsh-widgetitem d-flex align-items-center gap-2 border rounded-3 p-2 mb-2" data-widget="{{name}}"
+                draggable="true">
+                <span class="lsh-handle text-body-secondary" aria-hidden="true">⋮⋮</span>
+                <div class="me-auto">
+                    <div class="fw-semibold small">{{title}}</div>
+                    {{#locked}}<div class="small text-body-secondary">{{#str}} lockedbyadmin, local_studenthub {{/str}}</div>{{/locked}}
+                </div>
+                <div class="btn-group btn-group-sm" role="group" aria-label="{{#str}} moveitem, local_studenthub, {{title}} {{/str}}">
+                    <button type="button" class="btn btn-outline-secondary" data-action="moveup"
+                        title="{{#str}} moveup, local_studenthub, {{title}} {{/str}}">↑<span class="visually-hidden">{{#str}} moveup, local_studenthub, {{title}} {{/str}}</span></button>
+                    <button type="button" class="btn btn-outline-secondary" data-action="movedown"
+                        title="{{#str}} movedown, local_studenthub, {{title}} {{/str}}">↓<span class="visually-hidden">{{#str}} movedown, local_studenthub, {{title}} {{/str}}</span></button>
+                </div>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" role="switch" data-action="togglewidget"
+                        id="lsh-show-{{name}}" {{#visible}}checked{{/visible}} {{#locked}}disabled{{/locked}}>
+                    <label class="visually-hidden" for="lsh-show-{{name}}">{{#str}} showwidget, local_studenthub, {{title}} {{/str}}</label>
+                </div>
+            </li>
+            {{/drawerside}}
+        </ul>
+        <h3 class="h6 mt-4">{{#str}} density, local_studenthub {{/str}}</h3>
+        <div class="btn-group w-100" role="radiogroup" aria-label="{{#str}} density, local_studenthub {{/str}}">
+            <input type="radio" class="btn-check" name="lsh-density" id="lsh-density-airy" value="airy"
+                {{^compact}}checked{{/compact}}>
+            <label class="btn btn-outline-primary" for="lsh-density-airy">{{#str}} density_airy, local_studenthub {{/str}}</label>
+            <input type="radio" class="btn-check" name="lsh-density" id="lsh-density-compact" value="compact"
+                {{#compact}}checked{{/compact}}>
+            <label class="btn btn-outline-primary" for="lsh-density-compact">{{#str}} density_compact, local_studenthub {{/str}}</label>
+        </div>
+        <hr class="my-4">
+        <button type="button" class="btn btn-link w-100" data-action="reset">{{#str}} resetdefault, local_studenthub {{/str}}</button>
+    </aside>
+</div>

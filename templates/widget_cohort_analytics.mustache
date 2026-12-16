@@ -1,0 +1,70 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/widget_cohort_analytics
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Daily active users and cohort completion.
+
+    Example context (json):
+    {
+        "pending": false, "hascohorts": true, "cohortsurl": "#",
+        "chart": {"bars": [{"x": 16, "y": 60, "w": 25, "h": 60, "label": "Mon", "lx": 28, "cy": 60, "value": 1200}], "line": "28,60", "max": 1200},
+        "cohorts": [{"name": "Undergraduate AI cohort 2026", "members": 420, "percent": 88, "haspercent": true}]
+    }
+}}
+<div class="card lsh-card">
+    <div class="card-body">
+        <h2 class="h5 card-title mb-3">{{#str}} widget_cohort_analytics, local_studenthub {{/str}}</h2>
+        {{#pending}}<p class="text-body-secondary mb-0">{{#str}} kpispending, local_studenthub {{/str}}</p>{{/pending}}
+        {{^pending}}
+        <div class="row g-4">
+            <div class="col-md-6">
+                <h3 class="h6">{{#str}} dailyactive, local_studenthub {{/str}}</h3>
+                {{#chart}}
+                <svg class="lsh-bars" viewBox="0 0 320 150" role="img" aria-labelledby="lsh-bars-{{uniqid}}">
+                    <title id="lsh-bars-{{uniqid}}">{{#str}} dailyactive, local_studenthub {{/str}}</title>
+                    <line class="lsh-axis" x1="10" y1="120" x2="310" y2="120"/>
+                    {{#bars}}<rect class="lsh-bar" x="{{x}}" y="{{y}}" width="{{w}}" height="{{h}}" rx="3"><title>{{label}}: {{value}}</title></rect>
+                    <text class="lsh-barlabel" x="{{lx}}" y="138" text-anchor="middle">{{label}}</text>{{/bars}}
+                    <polyline class="lsh-line" points="{{line}}"/>
+                    {{#bars}}<circle class="lsh-radar-dot" cx="{{lx}}" cy="{{cy}}" r="3.5"/>{{/bars}}
+                </svg>
+                <ul class="visually-hidden">{{#bars}}<li>{{label}}: {{value}}</li>{{/bars}}</ul>
+                {{/chart}}
+            </div>
+            <div class="col-md-6">
+                <h3 class="h6">{{#str}} cohortcompletion, local_studenthub {{/str}}</h3>
+                {{^hascohorts}}<p class="small text-body-secondary">{{#str}} nocohorts, local_studenthub {{/str}}</p>{{/hascohorts}}
+                <ul class="list-unstyled mb-2">
+                    {{#cohorts}}
+                    <li class="mb-3">
+                        <div class="small mb-1">{{name}}{{#haspercent}} ({{percent}} %){{/haspercent}}</div>
+                        {{#haspercent}}<div class="progress lsh-progress" role="progressbar" aria-label="{{name}}" aria-valuenow="{{percent}}"
+                            aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{percent}}%"></div></div>{{/haspercent}}
+                    </li>
+                    {{/cohorts}}
+                </ul>
+                <a class="small" href="{{cohortsurl}}">{{#str}} managecohorts, local_studenthub {{/str}}</a>
+            </div>
+        </div>
+        {{/pending}}
+    </div>
+</div>

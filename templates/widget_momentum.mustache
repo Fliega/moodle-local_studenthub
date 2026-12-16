@@ -1,0 +1,57 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/widget_momentum
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Progress per subject as a radar, with the study streak and completed courses.
+
+    Example context (json):
+    {
+        "hasradar": true, "hasbars": false, "charttitle": "Progress per subject", "cx": 120, "cy": 100,
+        "rings": [{"points": "120,34 183,80 159,153 81,153 57,80"}], "spokes": [{"x": 120, "y": 34}],
+        "labels": [{"x": 120, "y": 23, "anchor": "middle", "text": "Informatik", "full": "Informatik", "value": 84}],
+        "polygon": "120,45 170,84 150,140 95,135 70,85", "dots": [],
+        "axes": [{"name": "Informatik", "value": 84}],
+        "streak": 14, "streaklabel": "14-day streak", "creditlabel": "3 courses completed"
+    }
+}}
+<div class="card lsh-card">
+    <div class="card-body">
+        <h2 class="h5 card-title mb-3">{{#str}} widget_momentum, local_studenthub {{/str}}</h2>
+        {{#hasradar}}{{> local_studenthub/radar }}{{/hasradar}}
+        {{#hasbars}}
+        <ul class="list-unstyled mb-0">
+            {{#axes}}
+            <li class="mb-2">
+                <div class="d-flex small"><span class="me-auto">{{name}}</span><span>{{value}} %</span></div>
+                <div class="progress lsh-progress" role="progressbar" aria-label="{{name}}" aria-valuenow="{{value}}"
+                    aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{value}}%"></div></div>
+            </li>
+            {{/axes}}
+        </ul>
+        {{/hasbars}}
+        {{^hasradar}}{{^hasbars}}<p class="text-body-secondary small mb-0">{{#str}} nomomentum, local_studenthub {{/str}}</p>{{/hasbars}}{{/hasradar}}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <span class="badge rounded-pill text-bg-light border lsh-chip">{{streaklabel}}</span>
+            <span class="badge rounded-pill text-bg-light border lsh-chip">{{creditlabel}}</span>
+        </div>
+    </div>
+</div>

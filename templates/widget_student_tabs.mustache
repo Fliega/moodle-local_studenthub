@@ -1,0 +1,98 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/widget_student_tabs
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Timeline, badges and study groups in one tabbed card.
+
+    Example context (json):
+    {
+        "uniqid": "x1", "hastimeline": true, "timelineurl": "#", "badgesurl": "#", "badgesenabled": true,
+        "timeline": [{"name": "Lab 2: Distributed consensus is due", "course": "Verteilte Systeme", "url": "#",
+                      "actionname": "Add submission", "time": "Tomorrow, 23:59", "overdue": false, "soon": true}],
+        "hasbadges": true, "badges": [{"name": "Statistik Basics", "image": "#", "url": "#", "date": "3 October 2026"}],
+        "haspods": true, "pods": [{"name": "Lerngruppe A", "course": "Grundlagen der Statistik", "members": "5 members", "url": "#"}]
+    }
+}}
+<div class="card lsh-card" data-region="tabs">
+    <div class="card-body">
+        <h2 class="visually-hidden">{{#str}} widget_student_tabs, local_studenthub {{/str}}</h2>
+        <ul class="nav nav-pills nav-fill flex-nowrap lsh-tabs mb-3 p-1 rounded-3 small" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="lsh-tab-timeline-{{uniqid}}" data-bs-toggle="tab"
+                    data-bs-target="#lsh-pane-timeline-{{uniqid}}" type="button" role="tab" aria-controls="lsh-pane-timeline-{{uniqid}}"
+                    aria-selected="true">{{#str}} tab_timeline, local_studenthub {{/str}}</button>
+            </li>
+            {{#badgesenabled}}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="lsh-tab-badges-{{uniqid}}" data-bs-toggle="tab" data-bs-target="#lsh-pane-badges-{{uniqid}}"
+                    type="button" role="tab" aria-controls="lsh-pane-badges-{{uniqid}}" aria-selected="false"
+                    tabindex="-1">{{#str}} tab_badges, local_studenthub {{/str}}</button>
+            </li>
+            {{/badgesenabled}}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="lsh-tab-pods-{{uniqid}}" data-bs-toggle="tab" data-bs-target="#lsh-pane-pods-{{uniqid}}"
+                    type="button" role="tab" aria-controls="lsh-pane-pods-{{uniqid}}" aria-selected="false"
+                    tabindex="-1">{{#str}} tab_pods, local_studenthub {{/str}}</button>
+            </li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="lsh-pane-timeline-{{uniqid}}" role="tabpanel"
+                aria-labelledby="lsh-tab-timeline-{{uniqid}}" tabindex="0">
+                {{^hastimeline}}<p class="text-body-secondary small mb-0">{{#str}} notimeline, local_studenthub {{/str}}</p>{{/hastimeline}}
+                <ul class="list-unstyled mb-0">
+                    {{#timeline}}
+                    <li class="lsh-timelineitem mb-3">
+                        <div class="small fw-semibold">{{time}}</div>
+                        <div>{{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</div>
+                        <div class="small text-body-secondary">{{course}}</div>
+                        {{#overdue}}<div class="small text-danger">{{#str}} overdue, local_studenthub {{/str}}</div>{{/overdue}}
+                        {{#soon}}<div class="small text-warning-emphasis">{{#str}} duesoon, local_studenthub {{/str}}</div>{{/soon}}
+                    </li>
+                    {{/timeline}}
+                </ul>
+                <a class="small" href="{{timelineurl}}">{{#str}} showall, local_studenthub {{/str}}</a>
+            </div>
+            {{#badgesenabled}}
+            <div class="tab-pane fade" id="lsh-pane-badges-{{uniqid}}" role="tabpanel" aria-labelledby="lsh-tab-badges-{{uniqid}}" tabindex="0">
+                {{^hasbadges}}<p class="text-body-secondary small mb-0">{{#str}} nobadges, local_studenthub {{/str}}</p>{{/hasbadges}}
+                <ul class="list-unstyled d-flex flex-wrap gap-3 mb-2">
+                    {{#badges}}
+                    <li class="text-center lsh-badge"><a href="{{url}}" class="text-reset text-decoration-none">
+                        <img src="{{image}}" alt="" width="56" height="56" class="d-block mx-auto mb-1">
+                        <span class="small d-block">{{name}}</span><span class="small text-body-secondary">{{date}}</span></a></li>
+                    {{/badges}}
+                </ul>
+                <a class="small" href="{{badgesurl}}">{{#str}} showall, local_studenthub {{/str}}</a>
+            </div>
+            {{/badgesenabled}}
+            <div class="tab-pane fade" id="lsh-pane-pods-{{uniqid}}" role="tabpanel" aria-labelledby="lsh-tab-pods-{{uniqid}}" tabindex="0">
+                {{^haspods}}<p class="text-body-secondary small mb-0">{{#str}} nopods, local_studenthub {{/str}}</p>{{/haspods}}
+                <ul class="list-unstyled mb-0">
+                    {{#pods}}
+                    <li class="mb-3"><a href="{{url}}" class="fw-semibold">{{name}}</a>
+                        <div class="small text-body-secondary">{{course}} · {{members}}</div></li>
+                    {{/pods}}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

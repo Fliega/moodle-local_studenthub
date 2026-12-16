@@ -1,0 +1,60 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/widget_engagement
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Class engagement radar with inactive students and a message action.
+
+    Example context (json):
+    {
+        "hasradar": true, "pending": false, "cx": 120, "cy": 100, "charttitle": "Engagement of your students",
+        "rings": [{"points": "120,34 183,80 159,153 81,153 57,80"}], "spokes": [], "dots": [],
+        "labels": [{"x": 120, "y": 23, "anchor": "middle", "text": "Completion", "full": "Completion", "value": 78}],
+        "polygon": "120,45 170,84 150,140 95,135 70,85",
+        "hasinactive": true, "inactive": 3, "inactivelabel": "3 students inactive for more than 7 days", "days": 7,
+        "courses": [{"id": 4, "name": "Ethics in Autonomous Systems", "inactive": 3}],
+        "defaultmessage": "Hello, we have not seen you in the course for a while."
+    }
+}}
+<div class="card lsh-card" data-region="engagement">
+    <div class="card-body">
+        <h2 class="h5 card-title mb-3">{{#str}} widget_engagement, local_studenthub {{/str}}</h2>
+        {{#pending}}<p class="text-body-secondary small">{{#str}} figurespending, local_studenthub {{/str}}</p>{{/pending}}
+        {{#hasradar}}{{> local_studenthub/radar }}{{/hasradar}}
+        {{#hasinactive}}
+        <div class="alert alert-warning mt-3 mb-0 py-2">
+            <div class="fw-semibold">{{inactivelabel}}</div>
+            <button type="button" class="btn btn-link p-0" data-action="messageinactive" aria-expanded="false">
+                {{#str}} messagestudents, local_studenthub {{/str}} <span aria-hidden="true">→</span></button>
+            <form class="mt-2" data-region="messageform" hidden>
+                <label class="form-label small" for="lsh-msgcourse-{{uniqid}}">{{#str}} course {{/str}}</label>
+                <select class="form-select form-select-sm mb-2" id="lsh-msgcourse-{{uniqid}}" name="courseid">
+                    {{#courses}}<option value="{{id}}">{{name}} ({{inactive}})</option>{{/courses}}
+                </select>
+                <label class="form-label small" for="lsh-msgtext-{{uniqid}}">{{#str}} message, local_studenthub {{/str}}</label>
+                <textarea class="form-control form-control-sm mb-2" id="lsh-msgtext-{{uniqid}}" name="message" rows="4"
+                    maxlength="4000" required>{{defaultmessage}}</textarea>
+                <button type="submit" class="btn btn-primary btn-sm">{{#str}} send, local_studenthub {{/str}}</button>
+            </form>
+        </div>
+        {{/hasinactive}}
+    </div>
+</div>

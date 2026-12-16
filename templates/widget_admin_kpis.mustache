@@ -1,0 +1,72 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/widget_admin_kpis
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Site health figures.
+
+    Example context (json):
+    {
+        "pending": false, "active": "4,821", "hasactivechange": true, "activechange": "+12 % this week", "activeup": true,
+        "completion": "78.4 %", "completionwidth": 78, "completiontarget": "Target 75 %",
+        "compliance": "94.2 %", "hascompliance": true, "compliancewidth": 94, "compliancestate": "On track", "complianceok": true,
+        "hasseats": true, "seatsfree": "12 free seats", "seatsused": 98, "users": "5,120", "updated": "12/10/26, 09:30"
+    }
+}}
+<div class="card lsh-card lsh-accent">
+    <div class="card-body">
+        <h2 class="h5 card-title mb-3">{{#str}} widget_admin_kpis, local_studenthub {{/str}}</h2>
+        {{#pending}}<p class="text-body-secondary mb-0">{{#str}} kpispending, local_studenthub {{/str}}</p>{{/pending}}
+        {{^pending}}
+        <div class="lsh-kpigrid">
+            <div class="lsh-kpi border rounded-3 p-3">
+                <div class="small text-body-secondary">{{#str}} kpi_active, local_studenthub {{/str}}</div>
+                <div class="lsh-kpivalue">{{active}}</div>
+                {{#hasactivechange}}<span class="badge {{#activeup}}text-bg-success{{/activeup}}{{^activeup}}text-bg-warning{{/activeup}}">{{activechange}}</span>{{/hasactivechange}}
+            </div>
+            <div class="lsh-kpi border rounded-3 p-3">
+                <div class="small text-body-secondary">{{#str}} kpi_completion, local_studenthub {{/str}}</div>
+                <div class="lsh-kpivalue">{{completion}}</div>
+                <div class="small text-body-secondary mb-1">{{completiontarget}}</div>
+                <div class="progress lsh-progress" role="progressbar" aria-label="{{#str}} kpi_completion, local_studenthub {{/str}}"
+                    aria-valuenow="{{completionwidth}}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{completionwidth}}%"></div></div>
+            </div>
+            <div class="lsh-kpi border rounded-3 p-3">
+                <div class="small text-body-secondary">{{#str}} kpi_compliance, local_studenthub {{/str}}</div>
+                <div class="lsh-kpivalue">{{compliance}}</div>
+                <span class="badge {{#complianceok}}text-bg-success{{/complianceok}}{{^complianceok}}text-bg-warning{{/complianceok}}">{{compliancestate}}</span>
+            </div>
+            <div class="lsh-kpi border rounded-3 p-3">
+                <div class="small text-body-secondary">{{#str}} kpi_seats, local_studenthub {{/str}}</div>
+                {{#hasseats}}
+                <div class="lsh-kpivalue">{{seatsfree}}</div>
+                <div class="small text-body-secondary">{{#str}} capacityused, local_studenthub, {{seatsused}} {{/str}}</div>
+                {{/hasseats}}
+                {{^hasseats}}
+                <div class="lsh-kpivalue">{{users}}</div>
+                <div class="small text-body-secondary">{{#str}} noseatlimit, local_studenthub {{/str}}</div>
+                {{/hasseats}}
+            </div>
+        </div>
+        <p class="small text-body-secondary mt-3 mb-0">{{#str}} kpisupdated, local_studenthub, {{updated}} {{/str}}</p>
+        {{/pending}}
+    </div>
+</div>

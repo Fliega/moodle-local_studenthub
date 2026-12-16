@@ -1,0 +1,47 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/widget_live_sessions
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Running and upcoming live sessions of the teacher's courses.
+
+    Example context (json):
+    {
+        "hassessions": true, "calendarurl": "#",
+        "sessions": [{"name": "Neural Networks Q&A", "provider": "BigBlueButton", "course": "Neural Networks", "url": "#",
+                      "startlabel": "Today, 14:00", "running": true, "primary": true}]
+    }
+}}
+<div class="card lsh-card">
+    <div class="card-body">
+        <h2 class="h5 card-title mb-3">{{#str}} widget_live_sessions, local_studenthub {{/str}}</h2>
+        {{^hassessions}}<p class="text-body-secondary small mb-2">{{#str}} nolivesessions, local_studenthub {{/str}}</p>{{/hassessions}}
+        {{#sessions}}
+        <div class="mb-3 pb-3 border-bottom">
+            <div class="fw-semibold">{{#running}}<span class="text-danger">{{#str}} livenow, local_studenthub {{/str}}:</span>{{/running}}{{^running}}{{startlabel}}{{/running}}</div>
+            <div class="small mb-2">{{name}} ({{provider}}) · <span class="text-body-secondary">{{course}}</span></div>
+            {{#running}}<a class="btn btn-primary btn-sm w-100" href="{{url}}">{{#str}} launchashost, local_studenthub {{/str}}<span class="visually-hidden">: {{name}}</span></a>{{/running}}
+            {{^running}}<a class="btn btn-outline-secondary btn-sm w-100" href="{{url}}">{{#str}} openroom, local_studenthub {{/str}}<span class="visually-hidden">: {{name}}</span></a>{{/running}}
+        </div>
+        {{/sessions}}
+        <a class="small" href="{{calendarurl}}">{{#str}} showcalendar, local_studenthub {{/str}}</a>
+    </div>
+</div>

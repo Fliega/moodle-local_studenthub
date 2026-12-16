@@ -1,0 +1,92 @@
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Shared state and server calls of the hub modules.
+ *
+ * @module     local_studenthub/api
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+import Ajax from 'core/ajax';
+import Pending from 'core/pending';
+import Templates from 'core/templates';
+import {getString} from 'core/str';
+
+/** @type {Object} State shared by the hub modules. */
+export const state = {view: '', layout: null, root: null, enhance: null};
+
+/**
+ * Calls one web service function.
+ *
+ * core/ajax returns jQuery promises, which have no finally(); wrapping them gives every caller a native Promise.
+ *
+ * @param {string} methodname
+ * @param {Object} args
+ * @returns {Promise}
+ */
+export const call = (methodname, args) => Promise.resolve(Ajax.call([{methodname, args}])[0]);
+
+/**
+ * Saves part of the layout and keeps the local copy in step.
+ *
+ * @param {Object} changes Keys of local_studenthub_save_layout.
+ * @returns {Promise<Object>} The stored layout.
+ */
+export const saveLayout = (changes) => call('local_studenthub_save_layout', Object.assign({view: state.view}, changes))
+    .then((layout) => {
+        state.layout = Object.assign(state.layout, layout);
+        return layout;
+    });
+
+/**
+ * Loads a widget and renders its template into its slot.
+ *
+ * @param {HTMLElement} slot
+ * @returns {Promise}
+ */
+export const loadWidget = (slot) => {
+    const pending = new Pending('local_studenthub/widget');
+    slot.dataset.async = 'loading';
+    return call('local_studenthub_load_widget', {view: state.view, name: slot.dataset.widget})
+        .then(({template, data}) => Promise.resolve(Templates.renderForPromise(template, JSON.parse(data))))
+        .then(({html, js}) => {
+            Templates.replaceNodeContents(slot, html, js);
+            slot.dataset.async = '0';
+            if (state.enhance) {
+                state.enhance(slot);
+            }
+            return;
+        })
+        .catch((error) => {
+            slot.dataset.async = '1';
+            return getString('widgeterror', 'local_studenthub').then((text) => {
+                slot.innerHTML = '';
+                const card = document.createElement('div');
+                card.className = 'card lsh-card';
+                const body = document.createElement('div');
+                body.className = 'card-body small text-body-secondary';
+                body.textContent = text;
+                card.append(body);
+                slot.append(card);
+                window.console.warn(error);
+                return;
+            });
+        })
+        .finally(() => pending.resolve());
+};
+

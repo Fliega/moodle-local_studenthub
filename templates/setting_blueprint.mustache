@@ -1,0 +1,62 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_studenthub/setting_blueprint
+
+    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @author     Fliega
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Editor of one view's default layout in the admin settings.
+
+    Example context (json):
+    {"rows": [{"name": "student_hero", "title": "Continue where you left off", "field": "s_local_studenthub_blueprint_student[student_hero]",
+      "id": "id_s_x_student_hero", "order": 1, "main": true, "side": false, "off": false, "hidden": false, "locked": true}]}
+}}
+<div class="table-responsive">
+<table class="table table-sm align-middle lsh-blueprint">
+    <thead><tr>
+        <th scope="col">{{#str}} widget, local_studenthub {{/str}}</th>
+        <th scope="col">{{#str}} position, local_studenthub {{/str}}</th>
+        <th scope="col">{{#str}} column, local_studenthub {{/str}}</th>
+        <th scope="col">{{#str}} hiddenbydefault, local_studenthub {{/str}}</th>
+        <th scope="col">{{#str}} locked, local_studenthub {{/str}}</th>
+    </tr></thead>
+    <tbody>
+    {{#rows}}
+    <tr>
+        <th scope="row">{{title}}</th>
+        <td><label class="visually-hidden" for="{{id}}_order">{{#str}} position, local_studenthub {{/str}}</label>
+            <input type="number" class="form-control form-control-sm" style="width: 5em" min="1" max="99" id="{{id}}_order"
+                name="{{field}}[order]" value="{{order}}"></td>
+        <td><label class="visually-hidden" for="{{id}}_column">{{#str}} column, local_studenthub {{/str}}</label>
+            <select class="form-select form-select-sm" id="{{id}}_column" name="{{field}}[column]">
+                <option value="main" {{#main}}selected{{/main}}>{{#str}} column_main, local_studenthub {{/str}}</option>
+                <option value="side" {{#side}}selected{{/side}}>{{#str}} column_side, local_studenthub {{/str}}</option>
+                <option value="off" {{#off}}selected{{/off}}>{{#str}} column_off, local_studenthub {{/str}}</option>
+            </select></td>
+        <td><input type="hidden" name="{{field}}[hidden]" value="0">
+            <input type="checkbox" class="form-check-input" id="{{id}}_hidden" name="{{field}}[hidden]" value="1" {{#hidden}}checked{{/hidden}}>
+            <label class="visually-hidden" for="{{id}}_hidden">{{#str}} hiddenbydefault, local_studenthub {{/str}}</label></td>
+        <td><input type="hidden" name="{{field}}[locked]" value="0">
+            <input type="checkbox" class="form-check-input" id="{{id}}_locked" name="{{field}}[locked]" value="1" {{#locked}}checked{{/locked}}>
+            <label class="visually-hidden" for="{{id}}_locked">{{#str}} locked, local_studenthub {{/str}}</label></td>
+    </tr>
+    {{/rows}}
+    </tbody>
+</table>
+</div>
