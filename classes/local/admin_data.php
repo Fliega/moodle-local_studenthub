@@ -31,7 +31,6 @@ namespace local_studenthub\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class admin_data {
-
     /** @var string Cache key of the site figures. */
     public const KEY = 'site';
 
@@ -74,8 +73,11 @@ final class admin_data {
     public static function compute(int $now): array {
         global $DB;
         $week = $now - 7 * DAYSECS;
-        $active = $DB->count_records_select('user', 'deleted = 0 AND suspended = 0 AND lastaccess >= ? AND id > ?',
-            [$week, 1]);
+        $active = $DB->count_records_select(
+            'user',
+            'deleted = 0 AND suspended = 0 AND lastaccess >= ? AND id > ?',
+            [$week, 1]
+        );
         $daily = self::daily_logins($now, 14);
         $thisweek = array_sum(array_slice($daily, 7));
         $lastweek = array_sum(array_slice($daily, 0, 7));
@@ -94,8 +96,11 @@ final class admin_data {
 
         $compliance = self::compliance();
         $seats = config::int('seats');
-        $monthly = $DB->count_records_select('user', 'deleted = 0 AND suspended = 0 AND lastaccess >= ? AND id > ?',
-            [$now - 30 * DAYSECS, 1]);
+        $monthly = $DB->count_records_select(
+            'user',
+            'deleted = 0 AND suspended = 0 AND lastaccess >= ? AND id > ?',
+            [$now - 30 * DAYSECS, 1]
+        );
 
         $days = [];
         foreach (array_slice($daily, 7, null, true) as $day => $count) {
@@ -136,11 +141,13 @@ final class admin_data {
         if (!in_array('logstore_standard', $enabled, true)) {
             return $out;
         }
-        $rows = $DB->get_records_sql('SELECT FLOOR(timecreated / 86400) AS day, COUNT(DISTINCT userid) AS users
+        $rows = $DB->get_records_sql(
+            'SELECT FLOOR(timecreated / 86400) AS day, COUNT(DISTINCT userid) AS users
                                         FROM {logstore_standard_log}
                                        WHERE eventname = :event AND timecreated >= :since
                                     GROUP BY FLOOR(timecreated / 86400)',
-            ['event' => '\\core\\event\\user_loggedin', 'since' => ($today - $count + 1) * DAYSECS]);
+            ['event' => '\\core\\event\\user_loggedin', 'since' => ($today - $count + 1) * DAYSECS]
+        );
         foreach ($rows as $row) {
             if (isset($out[(int)$row->day])) {
                 $out[(int)$row->day] = (int)$row->users;
@@ -160,21 +167,25 @@ final class admin_data {
         if ($tag === '') {
             return null;
         }
-        $courseids = $DB->get_fieldset_sql("SELECT ti.itemid FROM {tag_instance} ti
+        $courseids = $DB->get_fieldset_sql(
+            "SELECT ti.itemid FROM {tag_instance} ti
                                               JOIN {tag} t ON t.id = ti.tagid
                                              WHERE ti.itemtype = 'course' AND ti.component = 'core' AND t.name = :tag",
-            ['tag' => \core_text::strtolower($tag)]);
+            ['tag' => \core_text::strtolower($tag)]
+        );
         if (!$courseids) {
             return null;
         }
         [$insql, $params] = $DB->get_in_or_equal(array_map('intval', $courseids), SQL_PARAMS_NAMED);
-        $row = $DB->get_record_sql("SELECT COUNT(1) AS total, SUM(CASE WHEN cc.timecompleted > 0 THEN 1 ELSE 0 END) AS done
+        $row = $DB->get_record_sql(
+            "SELECT COUNT(1) AS total, SUM(CASE WHEN cc.timecompleted > 0 THEN 1 ELSE 0 END) AS done
                                       FROM (SELECT DISTINCT ue.userid, e.courseid
                                               FROM {user_enrolments} ue
                                               JOIN {enrol} e ON e.id = ue.enrolid AND e.status = 0
                                              WHERE ue.status = 0 AND e.courseid $insql) pairs
                                  LEFT JOIN {course_completions} cc ON cc.userid = pairs.userid AND cc.course = pairs.courseid",
-            $params);
+            $params
+        );
         return (int)$row->total ? round(100 * (int)$row->done / (int)$row->total, 1) : null;
     }
 
@@ -227,20 +238,29 @@ final class admin_data {
         $updates = \core\update\checker::instance()->get_update_info('core', ['minmaturity' => MATURITY_STABLE]);
         if ($updates) {
             $latest = reset($updates);
-            $out[] = ['level' => 'warning', 'icon' => 'i/warning', 'text' => get_string('alertupdate', 'local_studenthub',
-                s($latest->release ?? $latest->version)), 'url' => (new \moodle_url('/admin/index.php'))->out(false)];
+            $out[] = ['level' => 'warning', 'icon' => 'i/warning', 'text' => get_string(
+                'alertupdate',
+                'local_studenthub',
+                s($latest->release ?? $latest->version)
+            ), 'url' => (new \moodle_url('/admin/index.php'))->out(false)];
         }
         $lastcron = (int)get_config('tool_task', 'lastcronstart');
         if (!$lastcron || $lastcron < time() - HOURSECS) {
-            $out[] = ['level' => 'danger', 'icon' => 'i/warning', 'text' => $lastcron ? get_string('alertcronlate',
-                'local_studenthub', format_time(time() - $lastcron)) : get_string('alertcronnever', 'local_studenthub'),
+            $out[] = ['level' => 'danger', 'icon' => 'i/warning', 'text' => $lastcron ? get_string(
+                'alertcronlate',
+                'local_studenthub',
+                format_time(time() - $lastcron)
+            ) : get_string('alertcronnever', 'local_studenthub'),
                 'url' => (new \moodle_url('/admin/tool/task/scheduledtasks.php'))->out(false)];
         }
         $backup = \core\task\manager::get_scheduled_task(\core\task\automated_backup_task::class);
         if (get_config('backup', 'backup_auto_active') && $backup) {
             $next = $backup->get_next_scheduled_time();
-            $out[] = ['level' => 'info', 'icon' => 'i/backup', 'text' => get_string('alertbackup', 'local_studenthub',
-                userdate($next, get_string('strftimedatetimeshort', 'langconfig'))),
+            $out[] = ['level' => 'info', 'icon' => 'i/backup', 'text' => get_string(
+                'alertbackup',
+                'local_studenthub',
+                userdate($next, get_string('strftimedatetimeshort', 'langconfig'))
+            ),
                 'url' => (new \moodle_url('/admin/settings.php', ['section' => 'automated']))->out(false)];
         } else {
             $out[] = ['level' => 'warning', 'icon' => 'i/backup', 'text' => get_string('alertbackupoff', 'local_studenthub'),

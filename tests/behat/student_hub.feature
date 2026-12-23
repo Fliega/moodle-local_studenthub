@@ -1,4 +1,4 @@
-@local @local_studenthub @javascript
+@local @local_studenthub @javascript @accessibility
 Feature: Student view of the hub
   In order to continue my studies quickly
   As a student
@@ -26,7 +26,7 @@ Feature: Student view of the hub
     When I visit "/local/studenthub/index.php"
     Then I should see "Welcome back, Lena"
     And I should see "Continue where you left off"
-    And I should see "Grundlagen der Statistik" in the "My courses and pathways" "region"
+    And I should see "Grundlagen der Statistik" in the "section[data-widget='course_grid']" "css_element"
     And I should not see "Needs grading"
     And I should not see "Switch view"
     And the page should meet accessibility standards
@@ -38,14 +38,14 @@ Feature: Student view of the hub
     And I click on "Show Learning momentum" "checkbox"
     And I wait until "Saved to profile" "text" exists
     When I reload the page
-    Then "Learning momentum" "region" should not be visible
+    Then "section[data-widget='momentum']" "css_element" should not be visible
 
   Scenario: The locked widget cannot be hidden
     Given I log in as "student1"
     And I visit "/local/studenthub/index.php"
     When I click on "Customize hub" "checkbox"
     Then I should see "Locked by Admin"
-    And the "disabled" attribute of "Show Continue where you left off" "checkbox" should contain "disabled"
+    And the "Show Continue where you left off" "checkbox" should be disabled
 
   Scenario: The Dashboard leads to the hub
     Given I log in as "student1"

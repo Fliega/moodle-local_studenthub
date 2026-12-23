@@ -31,7 +31,6 @@ namespace local_studenthub\widgets;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 interface widget_interface {
-
     /**
      * Short name, unique across all views: lower-case letters and underscores.
      *

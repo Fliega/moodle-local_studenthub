@@ -27,7 +27,6 @@ namespace local_studenthub\event;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class kpis_exported extends base {
-
     /**
      * Init.
      *

@@ -17,12 +17,12 @@ It is built for universities, schools, corporate training and academies, and for
 - **One Dashboard.** By default the hub replaces the Moodle Dashboard: the navigation shows a single Dashboard link that opens the hub, and anyone who opens /my/ lands on the hub. Switch it off to offer the hub next to the Dashboard.
 - **Three views, strictly gated.** Student, Teacher and Admin views come from capabilities, per course for Students and Teachers. Somebody who only studies never sees a teacher widget or a view switcher; people who both teach and study get a switcher.
 - **Student view.** "Continue where you left off" with the next incomplete activity, progress and remaining time, the next live session with a countdown, study streak; courses as cards, a list or a pathway; progress per subject as a radar; timeline, badges and study groups in one tabbed card.
-- **Teacher view.** One grading queue across all courses with "Grade now" links; course cards with students, average progress and pending grades; engagement radar (completion, forums, quizzes, attendance, on-time submissions) with the number of inactive students and a "Message students" action; running and upcoming live sessions.
+- **Teacher view.** One grading queue across all courses with "Grade now" links; course cards with students, average progress and pending grades; engagement radar (completion, forums, quizzes, attendance, on-time submissions) with the number of inactive students and a "Message students" action, limited to the teacher's own groups in courses with separate groups; running and upcoming live sessions.
 - **Admin view.** Active users with weekly change, overall completion, compliance rate of tagged courses and seat utilisation; daily active users and cohort completion; quick administration actions with CSV, Excel or PDF export of the figures; notices for updates, cron, backups, maintenance mode and the hub banner.
 - **Customize Hub.** A drawer to show and hide widgets, reorder them by drag and drop or with buttons, move them between the main and side column, switch between airy and compact, pin up to four shortcuts, and reset. Every change is saved to the user's profile at once and follows them to every device.
 - **Admin blueprints.** Per view, Admins set the default order, the column, widgets hidden at first, locked widgets nobody can hide, and widgets switched off for everybody. Sector presets (university, school, corporate training, academy) give a starting point. Changing a blueprint keeps personal layouts; a rollout replaces them.
 - **Search with Ctrl + K.** Uses Moodle global search when it is set up; otherwise it searches the user's own courses, activities, forum discussions and events directly, with every permission check. Admins also find users, cohorts and settings.
-- **Optional AI answers.** When an Admin enables it and a core AI provider is configured, an "Ask AI" switch adds a short answer grounded only in the results the user may see.
+- **Optional AI answers.** When an Admin enables it and a core AI provider is configured, an "Ask AI" switch adds a short answer grounded only in the titles of results the user may see, once the user has accepted the AI usage policy of the site.
 - **Fast under load.** No plugin tables. Layouts live in user preferences, which Moodle loads at login. Student data is cached per user and purged by events; course figures are shared by all teachers of a course; site KPIs and engagement figures are calculated by cron, never during a page request. Heavy widgets load after the first paint.
 
 ## Use cases
@@ -94,7 +94,7 @@ AJAX functions for the hub page only; they need a logged-in session, so no exter
 | `local_studenthub_load_widget` | `view`, `name` | Template name and context as JSON |
 | `local_studenthub_search` | `view`, `query` | Results with kind, title, detail and URL; the engine used |
 | `local_studenthub_ask_ai` | `view`, `query` | `success` and `text` |
-| `local_studenthub_message_inactive` | `courseid`, `message` | Number of messages sent |
+| `local_studenthub_message_inactive` | `courseid`, `message` | Number of messages sent; also needs `moodle/site:sendmessage` and `moodle/course:bulkmessaging` |
 
 Example: `local_studenthub_save_layout` with `{"view": "student", "density": "compact"}` returns the full layout with only the density changed. Errors are standard Moodle exceptions, for example `errorview` for a view the user does not have.
 
@@ -102,7 +102,7 @@ Example: `local_studenthub_save_layout` with `{"view": "student", "density": "co
 
 - Stored: one layout per view and the last view, as user preferences; both are exported by the privacy provider and removed with the user.
 - Cached for minutes to hours: aggregated figures per user, course and site.
-- AI answers, when enabled, send the question and the titles of the user's own results to the site's AI provider through core AI, which records the request.
+- AI answers, when enabled, send the question and the titles of the user's own results to the site's AI provider through core AI, which records the request. Results that are people or cohorts, and excerpts of content, are not sent. Users accept the AI usage policy of the site before their first question.
 - Events are logged for hub views, saved and reset layouts, rollouts, searches (the number of results, not the text), AI requests, messages to inactive students, KPI exports and the aggregation task.
 
 ## Known limitations

@@ -35,23 +35,32 @@ use local_studenthub\local\views;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class save_layout extends external_api {
-
     /**
      * Parameters.
      *
      * @return external_function_parameters
      */
     public static function execute_parameters(): external_function_parameters {
-        $names = fn(string $desc) => new external_multiple_structure(new external_value(PARAM_ALPHANUMEXT, 'Widget name'), $desc,
-            VALUE_DEFAULT, null, NULL_ALLOWED);
+        $names = fn(string $desc) => new external_multiple_structure(
+            new external_value(PARAM_ALPHANUMEXT, 'Widget name'),
+            $desc,
+            VALUE_DEFAULT,
+            null,
+            NULL_ALLOWED
+        );
         return new external_function_parameters([
             'view' => new external_value(PARAM_ALPHA, 'student, teacher or admin'),
             'main' => $names('Widgets of the main column in order, null to keep'),
             'side' => $names('Widgets of the side column in order, null to keep'),
             'hidden' => $names('Hidden widgets, null to keep'),
             'density' => new external_value(PARAM_ALPHA, 'airy or compact, null to keep', VALUE_DEFAULT, null, NULL_ALLOWED),
-            'courseview' => new external_value(PARAM_ALPHA, 'cards, list or pathway, null to keep', VALUE_DEFAULT, null,
-                NULL_ALLOWED),
+            'courseview' => new external_value(
+                PARAM_ALPHA,
+                'cards, list or pathway, null to keep',
+                VALUE_DEFAULT,
+                null,
+                NULL_ALLOWED
+            ),
             'shortcuts' => new external_multiple_structure(new external_single_structure([
                 'label' => new external_value(PARAM_TEXT, 'Label'),
                 'url' => new external_value(PARAM_RAW, 'Path on this site, starting with /'),
@@ -71,11 +80,25 @@ class save_layout extends external_api {
      * @param array|null $shortcuts
      * @return array
      */
-    public static function execute(string $view, ?array $main = null, ?array $side = null, ?array $hidden = null,
-            ?string $density = null, ?string $courseview = null, ?array $shortcuts = null): array {
+    public static function execute(
+        string $view,
+        ?array $main = null,
+        ?array $side = null,
+        ?array $hidden = null,
+        ?string $density = null,
+        ?string $courseview = null,
+        ?array $shortcuts = null
+    ): array {
         global $USER;
-        $params = self::validate_parameters(self::execute_parameters(), compact('view', 'main', 'side', 'hidden', 'density',
-            'courseview', 'shortcuts'));
+        $params = self::validate_parameters(self::execute_parameters(), compact(
+            'view',
+            'main',
+            'side',
+            'hidden',
+            'density',
+            'courseview',
+            'shortcuts'
+        ));
         $context = \context_system::instance();
         self::validate_context($context);
         require_capability('local/studenthub:view', $context);

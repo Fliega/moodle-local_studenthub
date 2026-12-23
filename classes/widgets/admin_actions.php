@@ -27,7 +27,6 @@ namespace local_studenthub\widgets;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class admin_actions extends base {
-
     /**
      * View.
      *
@@ -56,22 +55,42 @@ class admin_actions extends base {
     public function export(int $userid, array $layout): array {
         $system = \context_system::instance();
         $actions = [];
-        $add = static function(string $key, string $url, string $icon, bool $allowed) use (&$actions) {
+        $add = static function (string $key, string $url, string $icon, bool $allowed) use (&$actions) {
             if ($allowed) {
                 $actions[] = ['label' => get_string('adminaction_' . $key, 'local_studenthub'), 'url' => $url, 'icon' => $icon];
             }
         };
         $category = \core_course_category::get_default();
-        $add('createcourse', (new \moodle_url('/course/edit.php', ['category' => $category->id]))->out(false), 'plus',
-            has_capability('moodle/course:create', $category->get_context(), $userid));
-        $add('cohorts', (new \moodle_url('/cohort/index.php'))->out(false), 'users',
-            has_capability('moodle/cohort:view', $system, $userid));
-        $add('exportcsv', (new \moodle_url('/local/studenthub/export.php', ['format' => 'csv']))->out(false), 'download',
-            has_capability('local/studenthub:exportkpis', $system, $userid));
-        $add('exportpdf', (new \moodle_url('/local/studenthub/export.php', ['format' => 'pdf']))->out(false), 'file',
-            has_capability('local/studenthub:exportkpis', $system, $userid));
-        $add('settings', (new \moodle_url('/admin/category.php', ['category' => 'local_studenthub']))->out(false), 'cog',
-            has_capability('moodle/site:config', $system, $userid));
+        $add(
+            'createcourse',
+            (new \moodle_url('/course/edit.php', ['category' => $category->id]))->out(false),
+            'plus',
+            has_capability('moodle/course:create', $category->get_context(), $userid)
+        );
+        $add(
+            'cohorts',
+            (new \moodle_url('/cohort/index.php'))->out(false),
+            'users',
+            has_capability('moodle/cohort:view', $system, $userid)
+        );
+        $add(
+            'exportcsv',
+            (new \moodle_url('/local/studenthub/export.php', ['format' => 'csv']))->out(false),
+            'download',
+            has_capability('local/studenthub:exportkpis', $system, $userid)
+        );
+        $add(
+            'exportpdf',
+            (new \moodle_url('/local/studenthub/export.php', ['format' => 'pdf']))->out(false),
+            'file',
+            has_capability('local/studenthub:exportkpis', $system, $userid)
+        );
+        $add(
+            'settings',
+            (new \moodle_url('/admin/category.php', ['category' => 'local_studenthub']))->out(false),
+            'cog',
+            has_capability('moodle/site:config', $system, $userid)
+        );
         return ['actions' => $actions, 'hasactions' => !empty($actions)];
     }
 }

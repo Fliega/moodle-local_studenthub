@@ -27,7 +27,6 @@ namespace local_studenthub\event;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class search_performed extends base {
-
     /**
      * Init.
      *
@@ -53,7 +52,8 @@ class search_performed extends base {
      * @return string
      */
     public function get_description() {
-        return "{$this->who()} searched from the {$this->other['view']} view of the StudentHub and got {$this->other['results']} result(s).";
+        return "{$this->who()} searched from the {$this->other['view']} view of the StudentHub and got "
+            . "{$this->other['results']} result(s).";
     }
 
     /**

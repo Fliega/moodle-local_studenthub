@@ -29,7 +29,6 @@ use local_studenthub\local\config;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class hook_callbacks {
-
     /**
      * Adds the hub to the primary navigation. When it replaces the Dashboard, it takes the Dashboard's place and name,
      * so there is only one Dashboard link.
@@ -49,8 +48,14 @@ final class hook_callbacks {
         if (!$replace && !config::bool('primarynav')) {
             return;
         }
-        $node = \navigation_node::create(config::hub_label(), new \moodle_url('/local/studenthub/index.php'),
-            \navigation_node::TYPE_CUSTOM, null, 'local_studenthub', new \pix_icon('i/dashboard', ''));
+        $node = \navigation_node::create(
+            config::hub_label(),
+            new \moodle_url('/local/studenthub/index.php'),
+            \navigation_node::TYPE_CUSTOM,
+            null,
+            'local_studenthub',
+            new \pix_icon('i/dashboard', '')
+        );
         $node->showinflatnavigation = true;
         $dashboard = $primary->find('myhome', null);
         if ($replace && $dashboard) {

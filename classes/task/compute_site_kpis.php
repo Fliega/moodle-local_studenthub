@@ -27,7 +27,6 @@ namespace local_studenthub\task;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class compute_site_kpis extends \core\task\adhoc_task {
-
     /**
      * Name.
      *

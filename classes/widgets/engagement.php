@@ -31,7 +31,6 @@ use local_studenthub\local\teacher_data;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class engagement extends base {
-
     /**
      * View.
      *

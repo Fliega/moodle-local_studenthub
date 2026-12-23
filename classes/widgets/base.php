@@ -27,7 +27,6 @@ namespace local_studenthub\widgets;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 abstract class base implements widget_interface {
-
     /**
      * Short name from the class name.
      *

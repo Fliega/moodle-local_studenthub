@@ -35,7 +35,6 @@ use local_studenthub\widgets\registry;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class load_widget extends external_api {
-
     /**
      * Parameters.
      *

@@ -34,7 +34,6 @@ use local_studenthub\local\teacher_data;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class aggregate_analytics extends \core\task\scheduled_task {
-
     /** @var int Courses handled per run at most. */
     public const MAX_COURSES = 2000;
 

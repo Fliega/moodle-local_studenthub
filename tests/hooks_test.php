@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace local_studenthub;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\hook_callbacks::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\widgets\course_grid::class)]
 /**
  * Dashboard replacement, navigation and the course limit.
  *
@@ -29,13 +31,15 @@ namespace local_studenthub;
  * @covers     \local_studenthub\widgets\course_grid
  */
 final class hooks_test extends \advanced_testcase {
-
     /**
      * Keys of the primary navigation for the current user.
      *
      * @return \navigation_node[]
      */
     private function primary_nodes(): array {
+        global $PAGE;
+        // User tours read the address of the global page while the navigation is built.
+        $PAGE->set_url('/local/studenthub/index.php');
         $page = new \moodle_page();
         $page->set_url('/local/studenthub/index.php');
         $page->set_context(\context_system::instance());
@@ -53,6 +57,8 @@ final class hooks_test extends \advanced_testcase {
      */
     public function test_navigation(): void {
         $this->resetAfterTest();
+        set_config('enabledashboard', 1);
+        set_config('enablemycourses', 1);
         $this->setUser($this->getDataGenerator()->create_user());
         $nodes = $this->primary_nodes();
         $this->assertArrayNotHasKey('myhome', $nodes);

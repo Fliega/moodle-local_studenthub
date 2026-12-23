@@ -33,7 +33,6 @@ use local_studenthub\widgets\registry;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class layout {
-
     /** @var string[] Grid columns: main spans 8 of 12 columns, side 4. */
     public const COLUMNS = ['main', 'side'];
 
@@ -164,8 +163,10 @@ final class layout {
             $url = substr($url, strlen($CFG->wwwroot));
         }
         // Only paths on this site: no other hosts, no javascript: and no protocol-relative links.
-        if ($label === '' || !str_starts_with($url, '/') || str_starts_with($url, '//') ||
-                clean_param($CFG->wwwroot . $url, PARAM_LOCALURL) === '' || \core_text::strlen($url) > self::URL_MAX) {
+        if (
+            $label === '' || !str_starts_with($url, '/') || str_starts_with($url, '//') ||
+                clean_param($CFG->wwwroot . $url, PARAM_LOCALURL) === '' || \core_text::strlen($url) > self::URL_MAX
+        ) {
             return null;
         }
         return ['label' => \core_text::substr($label, 0, self::LABEL_MAX), 'url' => $url];
@@ -264,8 +265,10 @@ final class layout {
             $data[$column] = [];
             foreach ($list as $name) {
                 if (!in_array($name, $current['available'], true) || isset($seen[$name])) {
-                    throw new \invalid_parameter_exception('Unknown or repeated widget ' . clean_param((string)$name,
-                        PARAM_ALPHANUMEXT));
+                    throw new \invalid_parameter_exception('Unknown or repeated widget ' . clean_param(
+                        (string)$name,
+                        PARAM_ALPHANUMEXT
+                    ));
                 }
                 $data[$column][] = $name;
                 $seen[$name] = true;

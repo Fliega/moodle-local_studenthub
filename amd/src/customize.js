@@ -234,7 +234,6 @@ const setOpen = (open) => {
     const toggle = state.root.querySelector('[data-action="customize"]');
     drawer().hidden = !open;
     toggle.checked = open;
-    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     state.root.classList.toggle('lsh-customizing', open);
     if (open) {
         drawer().querySelector('.btn-close').focus();

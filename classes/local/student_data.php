@@ -32,7 +32,6 @@ namespace local_studenthub\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class student_data {
-
     /** @var int Courses shown at most, most recently used first. */
     public const MAX_COURSES = 24;
 
@@ -81,13 +80,20 @@ final class student_data {
         $courseids = array_slice($courseids, 0, self::MAX_COURSES);
 
         [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
-        $states = $DB->get_records_sql_menu("SELECT cmc.coursemoduleid, cmc.completionstate
+        $states = $DB->get_records_sql_menu(
+            "SELECT cmc.coursemoduleid, cmc.completionstate
                                                FROM {course_modules_completion} cmc
                                                JOIN {course_modules} cm ON cm.id = cmc.coursemoduleid
                                               WHERE cmc.userid = :userid AND cm.course $insql",
-            ['userid' => $userid] + $params);
-        $completed = $DB->get_records_select_menu('course_completions', "userid = :userid AND course $insql AND timecompleted > 0",
-            ['userid' => $userid] + $params, '', 'course, timecompleted');
+            ['userid' => $userid] + $params
+        );
+        $completed = $DB->get_records_select_menu(
+            'course_completions',
+            "userid = :userid AND course $insql AND timecompleted > 0",
+            ['userid' => $userid] + $params,
+            '',
+            'course, timecompleted'
+        );
         $result['completed'] = (int)$DB->count_records_select('course_completions', 'userid = ? AND timecompleted > 0', [$userid]);
         $images = self::images($courseids);
 
@@ -201,10 +207,12 @@ final class student_data {
             return 0;
         }
         $offset = (int)(new \DateTime('@' . $now))->setTimezone(\core_date::get_user_timezone_object($userid))->getOffset();
-        $days = $DB->get_fieldset_sql('SELECT DISTINCT FLOOR((timecreated + :offset) / 86400)
+        $days = $DB->get_fieldset_sql(
+            'SELECT DISTINCT FLOOR((timecreated + :offset) / 86400)
                                          FROM {logstore_standard_log}
                                         WHERE userid = :userid AND timecreated > :since',
-            ['offset' => $offset, 'userid' => $userid, 'since' => $now - 60 * DAYSECS]);
+            ['offset' => $offset, 'userid' => $userid, 'since' => $now - 60 * DAYSECS]
+        );
         $set = array_flip(array_map('intval', $days));
         $day = intdiv($now + $offset, DAYSECS);
         // Today without activity yet does not break a streak that ran until yesterday.
@@ -217,6 +225,25 @@ final class student_data {
             $day--;
         }
         return $streak;
+    }
+
+    /**
+     * SQL condition for events of courses: dates set for one group are for its members and people with access to all groups.
+     *
+     * @param int[] $courseids Courses the events come from.
+     * @param string $prefix Table alias with a dot, or ''.
+     * @return array{string, array} Condition and named parameters.
+     */
+    public static function event_group_condition(array $courseids, string $prefix = ''): array {
+        global $DB, $USER;
+        $allgroups = array_filter($courseids, static fn($courseid) => has_capability(
+            'moodle/site:accessallgroups',
+            \context_course::instance((int)$courseid)
+        ));
+        [$insql, $params] = $DB->get_in_or_equal($allgroups, SQL_PARAMS_NAMED, 'allgroups', true, 0);
+        return ["({$prefix}groupid = 0 OR {$prefix}courseid $insql
+                  OR {$prefix}groupid IN (SELECT gm.groupid FROM {groups_members} gm WHERE gm.userid = :groupmember))",
+            $params + ['groupmember' => (int)$USER->id]];
     }
 
     /**
@@ -237,12 +264,19 @@ final class student_data {
         }
         [$cinsql, $cparams] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'c');
         [$minsql, $mparams] = $DB->get_in_or_equal($modules, SQL_PARAMS_NAMED, 'm');
+        [$groupsql, $gparams] = self::event_group_condition($courseids);
         // A session without a duration counts as running for an hour after its start.
-        $events = $DB->get_records_select('event',
+        $events = $DB->get_records_select(
+            'event',
             "courseid $cinsql AND modulename $minsql AND visible = 1 AND timestart <= :until
-             AND (timestart + CASE WHEN timeduration > 0 THEN timeduration ELSE 3600 END) > :now",
-            $cparams + $mparams + ['until' => $now + $hours * HOURSECS, 'now' => $now],
-            'timestart ASC', 'id, name, courseid, modulename, instance, timestart, timeduration', 0, $limit * 3);
+             AND (timestart + CASE WHEN timeduration > 0 THEN timeduration ELSE 3600 END) > :now
+             AND $groupsql",
+            $cparams + $mparams + $gparams + ['until' => $now + $hours * HOURSECS, 'now' => $now],
+            'timestart ASC',
+            'id, name, courseid, modulename, instance, timestart, timeduration',
+            0,
+            $limit * 3
+        );
         $out = [];
         foreach ($events as $event) {
             $modinfo = get_fast_modinfo((int)$event->courseid);

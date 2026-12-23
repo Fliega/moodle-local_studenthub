@@ -28,6 +28,9 @@ use local_studenthub\local\teacher_data;
 /**
  * Sends one message to every student of a course who has not opened it for the configured number of days.
  *
+ * Needs the same permissions as sending a message from the participants page. In separate groups, only students of
+ * the sender's groups are reached.
+ *
  * Uses Moodle's messaging, so students receive it through their own notification preferences and can reply.
  *
  * @package    local_studenthub
@@ -36,7 +39,6 @@ use local_studenthub\local\teacher_data;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class message_inactive extends external_api {
-
     /** @var int Recipients per call at most, to keep one click from flooding a large course. */
     public const MAX_RECIPIENTS = 300;
 
@@ -66,6 +68,7 @@ class message_inactive extends external_api {
         self::validate_context($context);
         require_capability('local/studenthub:messageinactive', $context);
         require_capability('moodle/site:sendmessage', $context);
+        require_capability('moodle/course:bulkmessaging', $context);
         if (empty($CFG->messaging)) {
             throw new \moodle_exception('disabled', 'message');
         }
@@ -74,16 +77,23 @@ class message_inactive extends external_api {
             throw new \invalid_parameter_exception('The message must have 1 to 4000 characters');
         }
         $days = config::int('inactivedays');
-        $students = array_slice(teacher_data::inactive_students($params['courseid'], $days), 0, self::MAX_RECIPIENTS);
+        $students = array_slice(teacher_data::inactive_students(
+            $params['courseid'],
+            $days,
+            teacher_data::group_limit($params['courseid'], (int)$USER->id)
+        ), 0, self::MAX_RECIPIENTS);
         require_once($CFG->dirroot . '/message/lib.php');
         $sent = 0;
         foreach ($students as $student) {
             // Respect each student's messaging privacy settings and blocks.
-            if ((int)$student->id === (int)$USER->id ||
-                    !\core_message\api::can_send_message((int)$student->id, (int)$USER->id)) {
+            if (
+                (int)$student->id === (int)$USER->id ||
+                    !\core_message\api::can_send_message((int)$student->id, (int)$USER->id)
+            ) {
                 continue;
             }
-            if (message_post_message($USER, $student, $text, FORMAT_PLAIN)) {
+            // The list holds names only, and the message needs the language of its reader.
+            if (message_post_message($USER, \core_user::get_user((int)$student->id, '*', MUST_EXIST), $text, FORMAT_PLAIN)) {
                 $sent++;
             }
         }

@@ -33,7 +33,6 @@ use local_studenthub\widgets\registry;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class setting_blueprint extends \admin_setting {
-
     /**
      * Constructor.
      *
