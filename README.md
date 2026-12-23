@@ -1,131 +1,200 @@
-<!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
-# StudentHub
+# StudentHub for Moodle
 
-A role-aware start page for Moodle 5.0 to 5.3: one hub for Students, Teachers and Admins, customizable by every user. It can replace the Dashboard.
+A local plugin that adds a start page with separate views for students, teachers and administrators. By default it
+replaces the Moodle Dashboard.
 
+[![CI](https://github.com/Fliega/moodle-local_studenthub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-local_studenthub/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Fliega/moodle-local_studenthub?include_prereleases&label=release)](https://github.com/Fliega/moodle-local_studenthub/releases)
 ![Moodle 5.0 to 5.3](https://img.shields.io/badge/Moodle-5.0%20to%205.3-f98012)
-![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4)
-[![Moodle Plugin CI](https://github.com/Fliega/moodle-local_studenthub/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-local_studenthub/actions/workflows/ci.yml)
-![License GPL v3](https://img.shields.io/badge/license-GPL%20v3-blue)
+[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-The Moodle Dashboard is a page of blocks that every user has to arrange themselves. `local_studenthub` adds a hub page that already knows what each person needs: Students see the activity to resume and their deadlines, Teachers see what waits for grading and who went quiet, Admins see the health of the site. It works with any Boost-based theme, follows the theme's colours (and Boost's dark mode on Moodle 5.3), and needs no change to the theme.
+[Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) ·
+[Design notes](docs/DESIGN.md) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
 
-It is built for universities, schools, corporate training and academies, and for sites where thousands of people open the start page at the same minute.
+![Student view with the activity to resume, course cards, learning momentum and timeline](docs/screenshots/student.png)
+
+## Overview
+
+The Moodle Dashboard consists of blocks that users arrange themselves. StudentHub provides a start page whose content
+depends on the role: students see the activity to resume and their deadlines, teachers see submissions waiting for
+grading and inactive students, and administrators see key figures and notices about the site.
+
+The views follow from Moodle capabilities, for students and teachers in each course. The plugin works with themes based on
+Boost, uses their colours and dark mode, and needs no changes to the theme. It has no database tables of its own. Personal
+layouts are stored as user preferences.
 
 ## Features
 
-- **One Dashboard.** By default the hub replaces the Moodle Dashboard: the navigation shows a single Dashboard link that opens the hub, and anyone who opens /my/ lands on the hub. Switch it off to offer the hub next to the Dashboard.
-- **Three views, strictly gated.** Student, Teacher and Admin views come from capabilities, per course for Students and Teachers. Somebody who only studies never sees a teacher widget or a view switcher; people who both teach and study get a switcher.
-- **Student view.** "Continue where you left off" with the next incomplete activity, progress and remaining time, the next live session with a countdown, study streak; courses as cards, a list or a pathway; progress per subject as a radar; timeline, badges and study groups in one tabbed card.
-- **Teacher view.** One grading queue across all courses with "Grade now" links; course cards with students, average progress and pending grades; engagement radar (completion, forums, quizzes, attendance, on-time submissions) with the number of inactive students and a "Message students" action, limited to the teacher's own groups in courses with separate groups; running and upcoming live sessions.
-- **Admin view.** Active users with weekly change, overall completion, compliance rate of tagged courses and seat utilisation; daily active users and cohort completion; quick administration actions with CSV, Excel or PDF export of the figures; notices for updates, cron, backups, maintenance mode and the hub banner.
-- **Customize Hub.** A drawer to show and hide widgets, reorder them by drag and drop or with buttons, move them between the main and side column, switch between airy and compact, pin up to four shortcuts, and reset. Every change is saved to the user's profile at once and follows them to every device.
-- **Admin blueprints.** Per view, Admins set the default order, the column, widgets hidden at first, locked widgets nobody can hide, and widgets switched off for everybody. Sector presets (university, school, corporate training, academy) give a starting point. Changing a blueprint keeps personal layouts; a rollout replaces them.
-- **Search with Ctrl + K.** Uses Moodle global search when it is set up; otherwise it searches the user's own courses, activities, forum discussions and events directly, with every permission check. Admins also find users, cohorts and settings.
-- **Optional AI answers.** When an Admin enables it and a core AI provider is configured, an "Ask AI" switch adds a short answer grounded only in the titles of results the user may see, once the user has accepted the AI usage policy of the site.
-- **Fast under load.** No plugin tables. Layouts live in user preferences, which Moodle loads at login. Student data is cached per user and purged by events; course figures are shared by all teachers of a course; site KPIs and engagement figures are calculated by cron, never during a page request. Heavy widgets load after the first paint.
+### Views
 
-## Use cases
+- **Student:** next incomplete activity with progress and estimated remaining time, next live session, study streak,
+  courses as cards, list or pathway, progress per subject, timeline, badges and study groups
+- **Teacher:** grading queue across all courses, course cards with average progress and pending grades, engagement chart,
+  messages to inactive students, and live sessions
+- **Administrator:** active users, course completion, compliance rate of tagged courses, seat utilisation, daily logins,
+  completion by cohort, notices about updates, cron and backups, and export as CSV, Excel or PDF
+- A switcher for people with more than one view
 
-- A university makes the hub the start page: 9,000 students land on their next activity instead of a list of 30 course tiles.
-- A teacher with three courses grades everything from one queue and writes to the four students who have not opened the course for a week.
-- A corporate academy locks the compliance KPIs and the alerts for its admins and uses the compact density everywhere.
-- A school hides the momentum radar for younger learners with the school preset.
+### Personal layout
+
+- Show, hide and reorder widgets by drag and drop or with buttons
+- Main and side column, two densities and up to four pinned shortcuts by default
+- Changes are saved to the user profile and apply on every device
+
+### Administration
+
+- Blueprints per view with the default order, hidden widgets, locked widgets and widgets that are switched off
+- Presets for universities, schools, corporate training and academies
+- Rollout that replaces personal layouts with the current blueprint
+- Status page that lists missing requirements
+
+### Search
+
+- Search dialog, also opened with Ctrl + K, based on Moodle global search when it is set up; otherwise a direct search in
+  the user's courses, activities, forum discussions and events
+- Permission checks on all results; administrators also find users, cohorts and settings
+- Optional AI answers based on the titles of the results, off by default
 
 ## Screenshots
 
-Student view with the Customize Hub drawer:
+The images are mockups with example data. They show the layout of the views.
 
-![Student view with the customize drawer](docs/screenshots/student-customize.png)
+**Student view with the drawer for the personal layout**
 
-Teacher view:
+![Student view with the open Customize hub drawer](docs/screenshots/student-customize.png)
 
-![Teacher view](docs/screenshots/teacher-full.png)
+**Teacher view**
 
-Admin view:
+![Teacher view with grading queue, course cards and engagement chart](docs/screenshots/teacher-full.png)
 
-![Admin view](docs/screenshots/admin-full.png)
+**Administrator view**
 
-Dark mode follows the theme:
+![Administrator view with key figures, charts and notices](docs/screenshots/admin-full.png)
+
+**Dark mode**
 
 ![Student view in dark mode](docs/screenshots/student-dark.png)
 
-More views and the design notes are in [docs/DESIGN.md](docs/DESIGN.md).
+## Compatibility
 
-## Requirements
+| | |
+| --- | --- |
+| Component | `local_studenthub` |
+| Install path | `local/studenthub` |
+| Moodle | 5.0 to 5.3 LTS |
+| PHP | 8.2 or later, as required by the Moodle release |
+| Databases | PostgreSQL and MariaDB (tested), MySQL |
+| Release | 1.0.2 (stable) |
+| Dependencies | None. Optional: global search, an AI provider, a conferencing activity |
 
-- Moodle 5.0, 5.1, 5.2 or 5.3 (`$plugin->requires = 2025041400`), with the PHP version that Moodle release requires (8.2 or later; 8.3 or later from 5.2).
-- PostgreSQL, MariaDB, MySQL or SQL Server, as your Moodle release supports them.
-- Completion tracking for progress figures, the standard log for study streaks and daily logins, cron for the Admin and Teacher figures. The status page tells you what is missing.
-- Optional: Moodle global search, a core AI provider for AI answers, BigBlueButton or another conferencing activity for live sessions.
+Progress figures need completion tracking, study streaks and daily logins need the standard log, and the figures for
+teachers and administrators need cron.
 
 ## Installation
 
-1. Copy the plugin to `local/studenthub` (Moodle 5.0) or `public/local/studenthub` (Moodle 5.1 and later).
-2. Run `php admin/cli/upgrade.php` or visit Site administration > Notifications.
-3. Open Site administration > Plugins > Local plugins > StudentHub and go through General, Blueprints and shortcuts, Widget data and Search.
-4. With "Replace the Dashboard" on (the default), keep the core Dashboard switched on: the hub takes its place, and a start page of "Dashboard" opens the hub. With it off, you can choose StudentHub itself under Site administration > Appearance > Navigation > Start page for users.
-5. Check Site administration > Plugins > Local plugins > StudentHub > Status and rollout.
+1. Download the ZIP file from the [releases page](https://github.com/Fliega/moodle-local_studenthub/releases) and upload
+   it under *Site administration > Plugins > Install plugins*. Alternatively, copy the plugin to `local/studenthub`
+   (`public/local/studenthub` in Moodle 5.1 and later).
+2. Open *Site administration > Notifications* and complete the installation.
+3. Check the settings under *Site administration > Plugins > Local plugins > StudentHub*.
+4. Open *Status and rollout* in the same place to see whether a requirement is missing.
 
-### Uninstalling
+The hub takes the place of the Dashboard directly after the installation. Keep the core Dashboard enabled, because the hub
+is opened through it. To offer the hub in addition to the Dashboard, switch off *Replace the Dashboard*. StudentHub can
+then be selected under *Site administration > Appearance > Navigation > Start page for users*.
 
-Site administration > Plugins > Plugins overview > Uninstall. Personal layouts, the start page choice pointing at the hub and all settings are removed. The plugin keeps no tables and no files.
+When the plugin is uninstalled, personal layouts, start page choices that point to the hub and all settings are removed.
+
+## Configuration
+
+*Site administration > Plugins > Local plugins > StudentHub*
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| Replace the Dashboard | On | The hub takes the place of the Moodle Dashboard |
+| Sector preset | University | Default blueprints for the type of institution |
+| Default density | Airy | Spacing of the layout |
+| Shortcuts per user | 4 | Number of shortcuts a user can pin in each view |
+| Courses shown | 10 | Courses in the course widgets, most recently used first |
+| Minutes per activity | 12 | Basis for the estimated remaining time |
+| Live session activities | BigBlueButton, Zoom, Teams, Google Meet, Jitsi | Activity types whose events count as live sessions |
+| Inactive after (days) | 7 | Period without access after which a student counts as inactive |
+| Compliance course tag, compliance target | `compliance`, 90 % | Courses and target value for the compliance rate |
+| Completion target | 75 % | Target value for course completion |
+| Use global search | On | Use global search when it is set up |
+| AI answers in search | Off | Short answers through the AI subsystem of Moodle |
+
+Further settings cover the banner, seats, default shortcuts and the blueprint of each view.
 
 ## Capabilities
 
-| Capability | Context | Default | Allows |
-|---|---|---|---|
+| Capability | Context | Default roles | Purpose |
+| --- | --- | --- | --- |
 | `local/studenthub:view` | System | Authenticated user | Open the hub |
-| `local/studenthub:viewstudent` | Course | Student | Student view for this course |
-| `local/studenthub:viewteacher` | Course | Teacher, editing teacher | Teacher view for this course |
-| `local/studenthub:viewadmin` | System | Manager | Admin view |
-| `local/studenthub:messageinactive` | Course | Teacher, editing teacher, manager | Message inactive students |
-| `local/studenthub:exportkpis` | System | Manager | Export the KPIs |
+| `local/studenthub:viewstudent` | Course | Student | Student view for the course |
+| `local/studenthub:viewteacher` | Course | Teacher, editing teacher | Teacher view for the course |
+| `local/studenthub:viewadmin` | System | Manager | Administrator view |
+| `local/studenthub:messageinactive` | Course | Teacher, editing teacher, manager | Send messages to inactive students |
+| `local/studenthub:exportkpis` | System | Manager | Export the key figures |
 | `local/studenthub:useai` | System | Authenticated user | Use AI answers when enabled |
 
 ## Web services
 
-AJAX functions for the hub page only; they need a logged-in session, so no external service or token is created.
+The functions serve the hub page through AJAX and need a logged-in session. No external service or token is created.
 
 | Function | Parameters | Returns |
-|---|---|---|
-| `local_studenthub_save_layout` | `view`; optional `main`, `side`, `hidden`, `density`, `courseview`, `shortcuts` (null keeps the value) | The stored layout |
-| `local_studenthub_reset_layout` | `view` | The blueprint layout |
+| --- | --- | --- |
+| `local_studenthub_save_layout` | `view`; optional `main`, `side`, `hidden`, `density`, `courseview`, `shortcuts` | The stored layout |
+| `local_studenthub_reset_layout` | `view` | The layout of the blueprint |
 | `local_studenthub_load_widget` | `view`, `name` | Template name and context as JSON |
 | `local_studenthub_search` | `view`, `query` | Results with kind, title, detail and URL; the engine used |
 | `local_studenthub_ask_ai` | `view`, `query` | `success` and `text` |
-| `local_studenthub_message_inactive` | `courseid`, `message` | Number of messages sent; also needs `moodle/site:sendmessage` and `moodle/course:bulkmessaging` |
+| `local_studenthub_message_inactive` | `courseid`, `message` | Number of messages sent |
 
-Example: `local_studenthub_save_layout` with `{"view": "student", "density": "compact"}` returns the full layout with only the density changed. Errors are standard Moodle exceptions, for example `errorview` for a view the user does not have.
+In `save_layout`, parameters that are omitted or null keep their value. `message_inactive` also requires
+`moodle/site:sendmessage` and `moodle/course:bulkmessaging`. Errors are standard Moodle exceptions, for example
+`errorview` for a view the user does not have.
 
-## Privacy
+## Performance
 
-- Stored: one layout per view and the last view, as user preferences; both are exported by the privacy provider and removed with the user.
-- Cached for minutes to hours: aggregated figures per user, course and site.
-- AI answers, when enabled, send the question and the titles of the user's own results to the site's AI provider through core AI, which records the request. Results that are people or cohorts, and excerpts of content, are not sent. Users accept the AI usage policy of the site before their first question.
-- Events are logged for hub views, saved and reset layouts, rollouts, searches (the number of results, not the text), AI requests, messages to inactive students, KPI exports and the aggregation task.
+Student data is cached per user and course figures per course. Both are updated after relevant events. Site figures and
+engagement data are calculated by a scheduled task every 30 minutes, not during a page request. Charts and tabs load
+after the page. [Design notes](docs/DESIGN.md) lists the source and the cache of each figure.
+
+## Security and privacy
+
+- The plugin stores one layout per view and the last view of each user as user preferences. The Privacy API exports them.
+- Cached figures per user, course and site are kept for minutes to hours.
+- In courses with separate groups, messages and the number of inactive students are limited to the teacher's own groups.
+- When AI answers are enabled, the question and the titles of the user's results are sent to the AI provider configured
+  in Moodle. Results that are people or cohorts, and excerpts of content, are not sent. Users have to accept the AI
+  policy of the site first.
+- Hub views, layout changes, rollouts, searches, AI requests, messages to inactive students, exports and the calculation
+  of figures are logged as events. For searches, the number of results is logged, not the text.
 
 ## Known limitations
 
-- The grading queue counts assignment submissions. Quiz essays waiting for manual grading are not included yet.
-- Remaining time is an estimate: remaining activities times a configurable number of minutes, because Moodle does not store activity durations.
-- The course widgets show the 10 most recently used courses by default (setting "Courses shown"), with a link to the full list on My courses.
-- The Customize Hub switch sits in the hub header, not in the theme's navbar, so the plugin stays independent of the theme.
-- Live sessions are taken from calendar events of the configured activity types; external calendars are not queried.
+- The grading queue contains assignment submissions. Quiz questions that need manual grading are not included.
+- The remaining time is an estimate based on the number of remaining activities, because Moodle stores no durations.
+- Live sessions come from calendar events of the configured activity types. External calendars are not queried.
+- The switch for the personal layout is in the header of the hub, not in the navigation bar of the theme.
+- The Moodle App is not supported.
 
 ## Roadmap
 
-- Quiz manual grading in the queue.
-- Report builder data source for the Admin KPIs.
-- Moodle App support.
-- More widgets: learning plans and competencies, certificates, course recommendations.
+- Quiz questions with manual grading in the grading queue
+- Report builder data source for the key figures of the administrator view
+- Moodle App support
+- Widgets for learning plans, competencies, certificates and course recommendations
 
-## Contributing
+## Support and contributing
 
-Issues and pull requests are welcome. Please run `moodle-plugin-ci` (phpcs, phpdoc, PHPUnit, Behat, grunt) before opening a pull request.
+- Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
+- Security problems: [SECURITY.md](SECURITY.md)
+- Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Version history: [CHANGELOG.md](CHANGELOG.md)
 
 ## License
 
-GNU GPL v3 or later. © 2026 [Fliega](https://github.com/Fliega).
-
-Use at your own risk.
+Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or later](LICENSE).
+Provided without warranty; use at your own risk.
