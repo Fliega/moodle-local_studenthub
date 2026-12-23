@@ -34,9 +34,8 @@ use core_privacy\local\request\writer;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
-        \core_privacy\local\metadata\provider,
-        \core_privacy\local\request\user_preference_provider {
-
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\user_preference_provider {
     /**
      * Metadata.
      *
@@ -70,15 +69,21 @@ class provider implements
                 'order' => implode(', ', array_merge((array)($data['main'] ?? []), (array)($data['side'] ?? []))),
                 'hidden' => implode(', ', (array)($data['hidden'] ?? [])) ?: '-',
                 'density' => (string)($data['density'] ?? ''),
-                'shortcuts' => implode(', ', array_map(static fn($s) => ($s['label'] ?? '') . ' (' . ($s['url'] ?? '') . ')',
-                    (array)($data['shortcuts'] ?? []))) ?: '-',
+                'shortcuts' => implode(', ', array_map(
+                    static fn($s) => ($s['label'] ?? '') . ' (' . ($s['url'] ?? '') . ')',
+                    (array)($data['shortcuts'] ?? [])
+                )) ?: '-',
             ]);
             writer::export_user_preference('local_studenthub', 'local_studenthub_layout_' . $view, $value, $description);
         }
         $last = get_user_preferences('local_studenthub_lastview', null, $userid);
         if ($last !== null) {
-            writer::export_user_preference('local_studenthub', 'local_studenthub_lastview', $last,
-                get_string('privacy:metadata:preference:lastview', 'local_studenthub'));
+            writer::export_user_preference(
+                'local_studenthub',
+                'local_studenthub_lastview',
+                $last,
+                get_string('privacy:metadata:preference:lastview', 'local_studenthub')
+            );
         }
     }
 }

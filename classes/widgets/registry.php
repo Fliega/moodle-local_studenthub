@@ -29,7 +29,6 @@ use local_studenthub\local\views;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class registry {
-
     /** @var string[] Widget classes, grouped by view in default order. */
     public const CLASSES = [
         student_hero::class, course_grid::class, momentum::class, student_tabs::class,

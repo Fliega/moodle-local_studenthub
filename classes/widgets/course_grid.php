@@ -29,7 +29,6 @@ use local_studenthub\local\student_data;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class course_grid extends base {
-
     /**
      * View.
      *
@@ -63,7 +62,7 @@ class course_grid extends base {
         // The pathway follows the course start dates, so a programme reads from first term to last.
         $pathway = $courses;
         usort($pathway, static fn($a, $b) => [$a['startdate'], $a['fullname']] <=> [$b['startdate'], $b['fullname']]);
-        $mark = static function(array $list): array {
+        $mark = static function (array $list): array {
             foreach ($list as $i => &$course) {
                 $course['actionlabel'] = get_string('action_' . $course['action'], 'local_studenthub');
                 $course['step'] = $i + 1;

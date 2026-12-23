@@ -27,7 +27,6 @@ namespace local_studenthub\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class config {
-
     /** @var array Defaults of every setting. */
     public const DEFAULTS = [
         'enabled' => 1,

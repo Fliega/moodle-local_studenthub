@@ -27,7 +27,6 @@ namespace local_studenthub\event;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class inactive_students_messaged extends base {
-
     /**
      * Init.
      *
@@ -53,7 +52,8 @@ class inactive_students_messaged extends base {
      * @return string
      */
     public function get_description() {
-        return "{$this->who()} sent a message to {$this->other['count']} student(s) of the course with id '{$this->courseid}' who were inactive for at least {$this->other['days']} days.";
+        return "{$this->who()} sent a message to {$this->other['count']} student(s) of the course with id "
+            . "'{$this->courseid}' who were inactive for at least {$this->other['days']} days.";
     }
 
     /**

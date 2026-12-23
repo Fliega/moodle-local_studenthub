@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace local_studenthub\search;
 
 use local_studenthub\local\config;
+use local_studenthub\local\student_data;
 use local_studenthub\local\views;
 
 /**
@@ -35,7 +36,6 @@ use local_studenthub\local\views;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class quick_finder {
-
     /** @var int Results per kind. */
     public const PER_KIND = 5;
 
@@ -63,8 +63,12 @@ final class quick_finder {
             $results = self::global_search($query);
             $engine = 'global';
         } else {
-            $results = array_merge(self::courses($query), self::activities($query), self::discussions($query),
-                self::events($query));
+            $results = array_merge(
+                self::courses($query),
+                self::activities($query),
+                self::discussions($query),
+                self::events($query)
+            );
         }
         if ($view === views::ADMIN && has_capability('local/studenthub:viewadmin', \context_system::instance())) {
             $results = array_merge($results, self::admin($query));
@@ -104,12 +108,24 @@ final class quick_finder {
         }
         foreach ($docs as $doc) {
             $area = \core_search\manager::get_search_area($doc->get('areaid'));
-            $out[] = ['kind' => 'content', 'kindlabel' => $area ? $area->get_visible_name() : '',
+            $out[] = ['kind' => self::area_kind($doc->get('areaid')), 'kindlabel' => $area ? $area->get_visible_name() : '',
                 'title' => shorten_text(clean_param($doc->get('title'), PARAM_TEXT), 120),
                 'detail' => shorten_text(html_to_text((string)$doc->get('content'), 0, false), 140),
                 'url' => $doc->get_doc_url()->out(false)];
         }
         return $out;
+    }
+
+    /**
+     * Kind of the results of a global search area.
+     *
+     * Titles of the user and message areas hold names of people.
+     *
+     * @param string $areaid Such as core_user-user or mod_page-activity.
+     * @return string user or content
+     */
+    public static function area_kind(string $areaid): string {
+        return in_array(explode('-', $areaid)[0], ['core_user', 'core_message'], true) ? 'user' : 'content';
     }
 
     /**
@@ -129,8 +145,13 @@ final class quick_finder {
      * @return \stdClass[]
      */
     private static function my_courses(): array {
-        static $courses = null;
-        $courses ??= enrol_get_my_courses(['fullname', 'shortname'], 'ul.timeaccess DESC', self::MAX_COURSES);
+        global $USER;
+        $cache = \cache::make_from_params(\cache_store::MODE_REQUEST, 'local_studenthub', 'searchcourses');
+        $courses = $cache->get((int)$USER->id);
+        if ($courses === false) {
+            $courses = enrol_get_my_courses(['fullname', 'shortname'], 'ul.timeaccess DESC', self::MAX_COURSES);
+            $cache->set((int)$USER->id, $courses);
+        }
         return $courses;
     }
 
@@ -210,14 +231,21 @@ final class quick_finder {
                 continue;
             }
             $context = \context_module::instance($cm->id);
-            if (($row->timestart && $row->timestart > time() || $row->timeend && $row->timeend < time()) &&
-                    !has_capability('mod/forum:viewhiddentimedposts', $context)) {
+            if (!has_capability('mod/forum:viewdiscussion', $context)) {
+                continue;
+            }
+            if (
+                ($row->timestart && $row->timestart > time() || $row->timeend && $row->timeend < time()) &&
+                    !has_capability('mod/forum:viewhiddentimedposts', $context)
+            ) {
                 continue;
             }
             // Separate groups: only discussions of the user's groups and those for everybody.
-            if ((int)$row->groupid > 0 && groups_get_activity_groupmode($cm) == SEPARATEGROUPS &&
+            if (
+                (int)$row->groupid > 0 && groups_get_activity_groupmode($cm) == SEPARATEGROUPS &&
                     !has_capability('moodle/site:accessallgroups', $context) &&
-                    !groups_is_member((int)$row->groupid)) {
+                    !groups_is_member((int)$row->groupid)
+            ) {
                 continue;
             }
             $out[] = ['kind' => 'discussion', 'kindlabel' => get_string('discussion', 'forum'),
@@ -233,6 +261,8 @@ final class quick_finder {
     /**
      * Matching upcoming events of the user's courses, the site and the user.
      *
+     * Dates set for one group are shown to its members and to people who can access all groups, grading dates to graders.
+     *
      * @param string $query
      * @return array[]
      */
@@ -240,20 +270,31 @@ final class quick_finder {
         global $DB, $USER;
         $courseids = array_merge([SITEID], array_keys(self::my_courses()));
         [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
-        $rows = $DB->get_records_sql("SELECT e.id, e.name, e.courseid, e.timestart, e.modulename, e.instance, e.eventtype
+        [$groupsql, $gparams] = student_data::event_group_condition($courseids, 'e.');
+        $rows = $DB->get_records_sql(
+            "SELECT e.id, e.name, e.courseid, e.timestart, e.modulename, e.instance, e.eventtype
                                         FROM {event} e
                                        WHERE e.visible = 1 AND e.timestart > :now
                                              AND ((e.courseid $insql AND e.eventtype IN ('site', 'course', 'due', 'open', 'close',
-                                                  'expectcompletionon', 'gradingdue'))
+                                                  'expectcompletionon', 'gradingdue')
+                                                   AND $groupsql)
                                                   OR (e.eventtype = 'user' AND e.userid = :userid))
                                              AND " . $DB->sql_like('e.name', ':q', false, false) . "
                                     ORDER BY e.timestart ASC",
-            $params + ['now' => time() - DAYSECS, 'userid' => $USER->id, 'q' => self::pattern($query)], 0, 20);
+            $params + $gparams + ['now' => time() - DAYSECS, 'userid' => $USER->id, 'q' => self::pattern($query)],
+            0,
+            20
+        );
         $out = [];
         foreach ($rows as $row) {
             if ($row->modulename) {
-                $cm = get_fast_modinfo((int)$row->courseid)->get_instances_of((string)$row->modulename)[(int)$row->instance] ?? null;
+                $instances = get_fast_modinfo((int)$row->courseid)->get_instances_of((string)$row->modulename);
+                $cm = $instances[(int)$row->instance] ?? null;
                 if (!$cm || !$cm->uservisible) {
+                    continue;
+                }
+                $cangrade = $row->modulename === 'assign' ? 'mod/assign:grade' : 'moodle/grade:viewall';
+                if ($row->eventtype === 'gradingdue' && !has_capability($cangrade, \context_module::instance($cm->id))) {
                     continue;
                 }
             }
@@ -280,26 +321,39 @@ final class quick_finder {
         $out = [];
         if (has_capability('moodle/user:update', $system)) {
             $fullname = $DB->sql_fullname('u.firstname', 'u.lastname');
-            $users = $DB->get_records_sql("SELECT u.id, u.email, " . implode(', ', array_map(static fn($f) => 'u.' . $f,
-                    \core_user\fields::get_name_fields())) . "
+            $users = $DB->get_records_sql(
+                "SELECT u.id, u.email, " . implode(', ', array_map(
+                    static fn($f) => 'u.' . $f,
+                    \core_user\fields::get_name_fields()
+                )) . "
                                              FROM {user} u
                                             WHERE u.deleted = 0 AND u.id > 1 AND (" .
                                                   $DB->sql_like($fullname, ':q1', false, false) . " OR " .
                                                   $DB->sql_like('u.email', ':q2', false, false) . ")
                                          ORDER BY u.lastname, u.firstname",
-                ['q1' => self::pattern($query), 'q2' => self::pattern($query)], 0, self::PER_KIND);
+                ['q1' => self::pattern($query), 'q2' => self::pattern($query)],
+                0,
+                self::PER_KIND
+            );
             foreach ($users as $user) {
                 $out[] = ['kind' => 'user', 'kindlabel' => get_string('user'), 'title' => fullname($user),
                     'detail' => '', 'url' => (new \moodle_url('/user/profile.php', ['id' => $user->id]))->out(false)];
             }
         }
         if (has_capability('moodle/cohort:view', $system)) {
-            $cohorts = $DB->get_records_select('cohort', $DB->sql_like('name', ':q', false, false), ['q' => self::pattern($query)],
-                'name', 'id, name, contextid', 0, self::PER_KIND);
+            $cohorts = $DB->get_records_select(
+                'cohort',
+                $DB->sql_like('name', ':q', false, false),
+                ['q' => self::pattern($query)],
+                'name',
+                'id, name, contextid',
+                0,
+                self::PER_KIND
+            );
             foreach ($cohorts as $cohort) {
-                $out[] = ['kind' => 'cohort', 'kindlabel' => get_string('cohort', 'cohort'), 'title' => format_string($cohort->name),
-                    'detail' => '', 'url' => (new \moodle_url('/cohort/index.php', ['contextid' => $cohort->contextid,
-                        'search' => $cohort->name]))->out(false)];
+                $url = new \moodle_url('/cohort/index.php', ['contextid' => $cohort->contextid, 'search' => $cohort->name]);
+                $out[] = ['kind' => 'cohort', 'kindlabel' => get_string('cohort', 'cohort'),
+                    'title' => format_string($cohort->name), 'detail' => '', 'url' => $url->out(false)];
             }
         }
         if (has_capability('moodle/site:config', $system)) {
@@ -310,7 +364,8 @@ final class quick_finder {
                     continue;
                 }
                 $out[] = ['kind' => 'setting', 'kindlabel' => get_string('settings'), 'title' => $page->page->visiblename,
-                    'detail' => '', 'url' => (new \moodle_url('/admin/settings.php', ['section' => $page->page->name]))->out(false)];
+                    'detail' => '',
+                    'url' => (new \moodle_url('/admin/settings.php', ['section' => $page->page->name]))->out(false)];
                 $found++;
             }
         }

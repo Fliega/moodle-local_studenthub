@@ -27,7 +27,6 @@ namespace local_studenthub\event;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class layout_saved extends base {
-
     /**
      * Init.
      *
@@ -53,7 +52,8 @@ class layout_saved extends base {
      * @return string
      */
     public function get_description() {
-        return "{$this->who()} saved the personal StudentHub layout of the {$this->other['view']} view for the user with id '{$this->relateduserid}'.";
+        return "{$this->who()} saved the personal StudentHub layout of the {$this->other['view']} view for the "
+            . "user with id '{$this->relateduserid}'.";
     }
 
     /**

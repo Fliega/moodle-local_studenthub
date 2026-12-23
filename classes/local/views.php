@@ -32,7 +32,6 @@ namespace local_studenthub\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class views {
-
     /** @var string Student view. */
     public const STUDENT = 'student';
 

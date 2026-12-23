@@ -25,7 +25,8 @@ use local_studenthub\local\config;
  *
  * Offered only when an Admin switched it on in the hub settings and the site has an AI provider with the
  * text generation action enabled. The prompt contains the question and the titles of results the user may
- * see, nothing else, so the answer cannot point at content outside the user's permissions.
+ * see, nothing else, so the answer cannot point at content outside the user's permissions. Names of people and
+ * cohorts are left out, and nothing is sent before the user has accepted the AI policy of the site.
  *
  * @package    local_studenthub
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -33,6 +34,11 @@ use local_studenthub\local\config;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class ai_helper {
+    /** @var string[] Kinds of results whose titles may be sent to the provider. */
+    private const KINDS = ['course', 'activity', 'discussion', 'event', 'content', 'setting'];
+
+    /** @var int Results looked at for the prompt. */
+    private const MAX_RESULTS = 10;
 
     /**
      * Whether the AI toggle may be shown to the current user.
@@ -54,15 +60,18 @@ final class ai_helper {
     /**
      * The prompt sent to the provider.
      *
+     * Items keep the number of their place in the result list.
+     *
      * @param string $question
      * @param array[] $results Search results the user may see.
      * @return string
      */
     public static function prompt(string $question, array $results): string {
         $lines = [];
-        foreach (array_slice($results, 0, 10) as $i => $result) {
-            $lines[] = '[' . ($i + 1) . '] ' . $result['kindlabel'] . ': ' . $result['title'] .
-                ($result['detail'] !== '' ? ' (' . $result['detail'] . ')' : '');
+        foreach (array_slice($results, 0, self::MAX_RESULTS) as $i => $result) {
+            if (in_array($result['kind'], self::KINDS, true)) {
+                $lines[] = '[' . ($i + 1) . '] ' . $result['kindlabel'] . ': ' . $result['title'];
+            }
         }
         return "You help a user find their way in a Moodle site. Answer in at most three sentences, in the language " .
             "of the question. Use only the numbered items below and refer to them as [1], [2]. If none of them fits, " .
@@ -76,11 +85,18 @@ final class ai_helper {
      * @param string $question
      * @param array[] $results
      * @return array{success: bool, text: string}
+     * @throws \moodle_exception When the user has not accepted the AI policy of the site.
      */
     public static function answer(string $question, array $results): array {
         global $USER;
-        $action = new \core_ai\aiactions\generate_text(\context_system::instance()->id, (int)$USER->id,
-            self::prompt($question, $results));
+        if (!\core_ai\manager::get_user_policy_status((int)$USER->id)) {
+            throw new \moodle_exception('erroraipolicy', 'local_studenthub');
+        }
+        $action = new \core_ai\aiactions\generate_text(
+            \context_system::instance()->id,
+            (int)$USER->id,
+            self::prompt($question, $results)
+        );
         $response = \core\di::get(\core_ai\manager::class)->process_action($action);
         if (!$response->get_success()) {
             return ['success' => false, 'text' => (string)$response->get_errormessage()];

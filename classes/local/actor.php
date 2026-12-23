@@ -27,7 +27,6 @@ namespace local_studenthub\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class actor {
-
     /**
      * The acting person, or 0 for cron, ad hoc tasks and CLI scripts, which run as the admin account.
      *

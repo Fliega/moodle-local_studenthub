@@ -30,8 +30,9 @@ use local_studenthub\local\views;
  * @covers     \local_studenthub\local\views
  * @covers     \local_studenthub\observer
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\views::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\observer::class)]
 final class views_test extends \advanced_testcase {
-
     /**
      * Students, teachers, hybrids and admins.
      */

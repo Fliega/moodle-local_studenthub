@@ -29,7 +29,6 @@ use local_studenthub\local\teacher_data;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class grading_queue extends base {
-
     /**
      * View.
      *
@@ -74,7 +73,10 @@ class grading_queue extends base {
             'hasitems' => !empty($items),
             'items' => $items,
             'more' => max(0, count($queue['items']) - count($items)),
-            'summary' => get_string('gradingsummary', 'local_studenthub', ['total' => $queue['total'], 'courses' => $queue['courses']]),
+            'summary' => get_string('gradingsummary', 'local_studenthub', [
+                'total' => $queue['total'],
+                'courses' => $queue['courses'],
+            ]),
             'waiting' => $queue['oldest'] ? format_time(time() - $queue['oldest']) : '',
             'nextdue' => $nextdue ? userdate($nextdue, get_string('strftimedaydate', 'langconfig')) : '',
         ];

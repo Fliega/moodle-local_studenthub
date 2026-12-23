@@ -34,7 +34,6 @@ use local_studenthub\local\views;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class reset_layout extends external_api {
-
     /**
      * Parameters.
      *

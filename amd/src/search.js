@@ -23,9 +23,13 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import Config from 'core/config';
+import ModalEvents from 'core/modal_events';
+import ModalSaveCancel from 'core/modal_save_cancel';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
-import {getStrings} from 'core/str';
+import Policy from 'core_ai/policy';
+import {getString, getStrings} from 'core/str';
 import {call} from 'local_studenthub/api';
 
 /**
@@ -43,6 +47,37 @@ const el = (tag, className, text) => {
         node.textContent = text;
     }
     return node;
+};
+
+/**
+ * Asks for the acceptance of the AI usage policy of the site, unless the user accepted it before.
+ *
+ * @returns {Promise<boolean>} Whether the policy is accepted.
+ */
+const policyAccepted = async() => {
+    if (await Policy.getPolicyStatus(Config.userId)) {
+        return true;
+    }
+    const modal = await ModalSaveCancel.create({
+        title: getString('aiusagepolicy', 'core_ai'),
+        body: getString('userpolicy', 'core_ai'),
+        buttons: {
+            save: getString('acceptai', 'core_ai'),
+            cancel: getString('declineaipolicy', 'core_ai'),
+        },
+        large: true,
+        removeOnClose: true,
+        show: true,
+    });
+    const accepted = await new Promise((resolve) => {
+        modal.getRoot().on(ModalEvents.save, () => resolve(true));
+        modal.getRoot().on(`${ModalEvents.cancel} ${ModalEvents.hidden}`, () => resolve(false));
+    });
+    if (accepted) {
+        // The answer is refused until the acceptance is stored.
+        await Policy.acceptPolicy();
+    }
+    return accepted;
 };
 
 /**
@@ -73,17 +108,26 @@ export const init = async(state) => {
         panel.replaceChildren();
     };
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async(e) => {
         e.preventDefault();
         const query = field.value.trim();
         if (query.length < 2) {
             field.focus();
             return;
         }
+        let ai = form.elements.ai && form.elements.ai.checked;
+        if (ai) {
+            try {
+                ai = await policyAccepted();
+            } catch (error) {
+                ai = false;
+                Notification.exception(error);
+            }
+            form.elements.ai.checked = ai;
+        }
         const pending = new Pending('local_studenthub/search');
         panel.hidden = false;
         panel.replaceChildren(el('div', 'card-body small text-body-secondary', searching));
-        const ai = form.elements.ai && form.elements.ai.checked;
         const requests = [call('local_studenthub_search', {view: state.view, query})];
         if (ai) {
             requests.push(call('local_studenthub_ask_ai', {view: state.view, query}));

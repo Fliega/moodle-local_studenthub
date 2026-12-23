@@ -45,7 +45,7 @@
         <h1 class="lsh-greeting h2 mb-0 me-auto">{{greeting}}</h1>
         <div class="form-check form-switch lsh-customize-toggle mb-0">
             <input class="form-check-input" type="checkbox" role="switch" id="lsh-customize" data-action="customize"
-                aria-controls="lsh-drawer" aria-expanded="false">
+                aria-controls="lsh-drawer">
             <label class="form-check-label" for="lsh-customize">{{#str}} customizehub, local_studenthub {{/str}}</label>
         </div>
     </div>
@@ -129,7 +129,7 @@
         </div>
     </div>
 
-    <aside class="lsh-drawer border-start shadow" id="lsh-drawer" data-region="drawer" role="dialog" aria-modal="false"
+    <div class="lsh-drawer border-start shadow" id="lsh-drawer" data-region="drawer" role="dialog" aria-modal="false"
         aria-labelledby="lsh-drawer-title" hidden>
         <div class="d-flex align-items-center mb-3">
             <h2 class="h5 mb-0 me-auto" id="lsh-drawer-title">{{#str}} customizehub, local_studenthub {{/str}}</h2>
@@ -199,5 +199,5 @@
         </div>
         <hr class="my-4">
         <button type="button" class="btn btn-link w-100" data-action="reset">{{#str}} resetdefault, local_studenthub {{/str}}</button>
-    </aside>
+    </div>
 </div>

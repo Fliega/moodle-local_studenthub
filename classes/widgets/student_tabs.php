@@ -27,7 +27,6 @@ namespace local_studenthub\widgets;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class student_tabs extends base {
-
     /** @var int Items per tab. */
     public const LIMIT = 6;
 
@@ -76,8 +75,15 @@ class student_tabs extends base {
                 $context = $badge->type == BADGE_TYPE_SITE ? \context_system::instance()
                     : \context_course::instance((int)$badge->courseid);
                 $badges[] = ['name' => format_string($badge->name, true, ['context' => $context]),
-                    'image' => \moodle_url::make_pluginfile_url($context->id, 'badges', 'badgeimage', (int)$badge->id, '/',
-                        'f3', false)->out(false),
+                    'image' => \moodle_url::make_pluginfile_url(
+                        $context->id,
+                        'badges',
+                        'badgeimage',
+                        (int)$badge->id,
+                        '/',
+                        'f3',
+                        false
+                    )->out(false),
                     'url' => (new \moodle_url('/badges/badge.php', ['hash' => $badge->uniquehash]))->out(false),
                     'date' => userdate((int)$badge->dateissued, get_string('strftimedate', 'langconfig'))];
             }

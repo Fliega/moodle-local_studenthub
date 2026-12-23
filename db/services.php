@@ -28,7 +28,7 @@ defined('MOODLE_INTERNAL') || die();
 $functions = [
     'local_studenthub_save_layout' => [
         'classname' => \local_studenthub\external\save_layout::class,
-        'description' => 'Saves the hub layout of the current user for one view: order, hidden widgets, density, course view, shortcuts.',
+        'description' => 'Saves the hub layout of the current user for one view, for example order, density and shortcuts.',
         'type' => 'write',
         'ajax' => true,
         'loginrequired' => true,
@@ -72,6 +72,6 @@ $functions = [
         'type' => 'write',
         'ajax' => true,
         'loginrequired' => true,
-        'capabilities' => 'local/studenthub:messageinactive',
+        'capabilities' => 'local/studenthub:messageinactive, moodle/site:sendmessage, moodle/course:bulkmessaging',
     ],
 ];

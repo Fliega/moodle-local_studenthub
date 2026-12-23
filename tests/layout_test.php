@@ -18,8 +18,11 @@ declare(strict_types=1);
 
 namespace local_studenthub;
 
-use core_external\external_api;
 use local_studenthub\local\layout;
+
+defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/webservice_helper.php');
 
 /**
  * Blueprints, personal layouts and the layout web services.
@@ -32,7 +35,11 @@ use local_studenthub\local\layout;
  * @covers     \local_studenthub\external\save_layout
  * @covers     \local_studenthub\external\reset_layout
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\layout::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\save_layout::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\reset_layout::class)]
 final class layout_test extends \advanced_testcase {
+    use webservice_helper;
 
     /**
      * A student enrolled in one course.
@@ -53,13 +60,15 @@ final class layout_test extends \advanced_testcase {
         $this->resetAfterTest();
         $user = $this->student();
         $sink = $this->redirectEvents();
-        $result = external_api::call_external_function('local_studenthub_save_layout',
-            ['view' => 'student', 'main' => ['course_grid', 'student_hero'], 'hidden' => ['student_tabs']]);
+        $result = $this->call_service(
+            'local_studenthub_save_layout',
+            ['view' => 'student', 'main' => ['course_grid', 'student_hero'], 'hidden' => ['student_tabs']]
+        );
         $this->assertFalse($result['error'], json_encode($result));
         $this->assertSame(['course_grid', 'student_hero'], $result['data']['main']);
         $this->assertSame(['momentum', 'student_tabs'], $result['data']['side']);
 
-        $result = external_api::call_external_function('local_studenthub_save_layout', ['view' => 'student', 'density' => 'compact']);
+        $result = $this->call_service('local_studenthub_save_layout', ['view' => 'student', 'density' => 'compact']);
         $this->assertFalse($result['error'], json_encode($result));
         $this->assertSame(['course_grid', 'student_hero'], $result['data']['main'], 'Omitted keys keep their value.');
         $this->assertSame(['student_tabs'], $result['data']['hidden']);
@@ -86,12 +95,14 @@ final class layout_test extends \advanced_testcase {
     public function test_validation(): void {
         $this->resetAfterTest();
         $this->student();
-        foreach ([['hidden' => ['student_hero']], ['main' => ['grading_queue']],
-                ['shortcuts' => [['label' => 'Evil', 'url' => 'https://evil.example.com/']]]] as $bad) {
-            $result = external_api::call_external_function('local_studenthub_save_layout', ['view' => 'student'] + $bad);
+        foreach (
+            [['hidden' => ['student_hero']], ['main' => ['grading_queue']],
+                ['shortcuts' => [['label' => 'Evil', 'url' => 'https://evil.example.com/']]]] as $bad
+        ) {
+            $result = $this->call_service('local_studenthub_save_layout', ['view' => 'student'] + $bad);
             $this->assertTrue($result['error'], json_encode($bad));
         }
-        $result = external_api::call_external_function('local_studenthub_save_layout', ['view' => 'admin', 'density' => 'compact']);
+        $result = $this->call_service('local_studenthub_save_layout', ['view' => 'admin', 'density' => 'compact']);
         $this->assertTrue($result['error'], 'A student has no Admin view.');
     }
 
@@ -102,7 +113,7 @@ final class layout_test extends \advanced_testcase {
         $this->resetAfterTest();
         $user = $this->student();
         layout::save('student', (int)$user->id, ['main' => ['course_grid', 'student_hero']]);
-        $result = external_api::call_external_function('local_studenthub_reset_layout', ['view' => 'student']);
+        $result = $this->call_service('local_studenthub_reset_layout', ['view' => 'student']);
         $this->assertFalse($result['error']);
         $this->assertSame(['student_hero', 'course_grid'], $result['data']['main']);
         $this->assertNull(get_user_preferences('local_studenthub_layout_student'));

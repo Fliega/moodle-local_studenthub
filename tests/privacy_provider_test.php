@@ -30,8 +30,8 @@ use local_studenthub\privacy\provider;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_studenthub\privacy\provider
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\privacy\provider::class)]
 final class privacy_provider_test extends \core_privacy\tests\provider_testcase {
-
     /**
      * Layouts and the last view are exported as user preferences.
      */
@@ -40,7 +40,8 @@ final class privacy_provider_test extends \core_privacy\tests\provider_testcase 
         $user = $this->getDataGenerator()->create_user();
         $this->setUser($user);
         set_user_preference('local_studenthub_layout_student', json_encode(['main' => ['course_grid'], 'side' => [],
-            'hidden' => [], 'density' => 'compact', 'shortcuts' => [['label' => 'Bibliothek', 'url' => '/mod/url/view.php?id=3']]]));
+            'hidden' => [], 'density' => 'compact',
+            'shortcuts' => [['label' => 'Bibliothek', 'url' => '/mod/url/view.php?id=3']]]));
         set_user_preference('local_studenthub_lastview', 'student');
         provider::export_user_preferences((int)$user->id);
         $prefs = writer::with_context(\context_system::instance())->get_user_preferences('local_studenthub');

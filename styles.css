@@ -1,3 +1,5 @@
+/* The validator does not know min(), max() and clamp(). */
+/* stylelint-disable csstree/validator */
 /**
  * Styles of local_studenthub. Every rule is scoped to the hub and uses Bootstrap 5.3 variables, so the
  * hub follows the active theme's colours in light and dark mode.
@@ -25,6 +27,7 @@
 }
 
 .lsh-hub .lsh-widget {
+    /* stylelint-disable-next-line declaration-no-important */
     margin-bottom: var(--lsh-gap) !important;
 }
 
@@ -58,8 +61,10 @@
 
 .lsh-hub .lsh-chip {
     font-weight: 500;
+    /* stylelint-disable declaration-no-important */
     color: var(--bs-body-color) !important;
     background-color: var(--bs-tertiary-bg) !important;
+    /* stylelint-enable declaration-no-important */
 }
 
 .lsh-hub .lsh-switcher .nav {
@@ -234,11 +239,13 @@
 
 .lsh-hub .lsh-alert-warning {
     background-color: var(--bs-warning-bg-subtle);
+    /* stylelint-disable-next-line declaration-no-important */
     border-color: var(--bs-warning-border-subtle) !important;
 }
 
 .lsh-hub .lsh-alert-danger {
     background-color: var(--bs-danger-bg-subtle);
+    /* stylelint-disable-next-line declaration-no-important */
     border-color: var(--bs-danger-border-subtle) !important;
 }
 

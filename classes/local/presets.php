@@ -30,7 +30,6 @@ namespace local_studenthub\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class presets {
-
     /** @var string[] Preset names. */
     public const NAMES = ['university', 'school', 'corporate', 'academy'];
 

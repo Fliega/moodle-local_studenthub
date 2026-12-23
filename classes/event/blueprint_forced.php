@@ -27,7 +27,6 @@ namespace local_studenthub\event;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class blueprint_forced extends base {
-
     /**
      * Init.
      *
@@ -53,7 +52,8 @@ class blueprint_forced extends base {
      * @return string
      */
     public function get_description() {
-        return "{$this->who()} rolled out the {$this->other['view']} blueprint to every user, replacing personal layouts (rollout {$this->other['counter']}).";
+        return "{$this->who()} rolled out the {$this->other['view']} blueprint to every user, replacing "
+            . "personal layouts (rollout {$this->other['counter']}).";
     }
 
     /**

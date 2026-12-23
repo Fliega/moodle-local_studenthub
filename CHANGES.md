@@ -1,6 +1,15 @@
 <!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
 # Changes
 
+## 1.0.2 (2026-12-23)
+
+Security release.
+
+- AI answers: only the question and the titles of courses, activities, discussions, events, settings and other content are sent to the AI provider. Excerpts of content and results that are people or cohorts are no longer sent. Users have to accept the AI usage policy of the site before their first question.
+- Search and live sessions: dates set for one group are shown to its members and to people who can access all groups, grading dates to graders only.
+- Search: discussions are found only by people who may view discussions in that forum.
+- Messages to inactive students also need `moodle/course:bulkmessaging`, like messages from the participants page. In courses with separate groups they reach only the sender's own groups, and the number of inactive students shown follows the same rule. Students without an active enrolment are left out.
+
 ## 1.0.1 (2026-12-12)
 
 - Supports Moodle 5.0 to 5.3 (before: 5.3 only).

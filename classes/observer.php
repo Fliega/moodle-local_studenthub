@@ -33,7 +33,6 @@ use local_studenthub\local\views;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class observer {
-
     /**
      * The learner affected by an event: the related user if there is one, else the actor.
      *

@@ -27,7 +27,6 @@ namespace local_studenthub\event;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class ai_answer_requested extends base {
-
     /**
      * Init.
      *
@@ -53,7 +52,8 @@ class ai_answer_requested extends base {
      * @return string
      */
     public function get_description() {
-        return "{$this->who()} asked the AI search of the StudentHub, grounded in {$this->other['sources']} search result(s); success {$this->other['success']}.";
+        return "{$this->who()} asked the AI search of the StudentHub, grounded in {$this->other['sources']} "
+            . "search result(s); success {$this->other['success']}.";
     }
 
     /**

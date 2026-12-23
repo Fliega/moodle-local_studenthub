@@ -27,7 +27,6 @@ namespace local_studenthub\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class charts {
-
     /**
      * Radar chart in a 240 x 200 box: grid rings, spokes, the value polygon and label positions.
      *
@@ -42,7 +41,7 @@ final class charts {
         if ($n < 3) {
             return ['hasradar' => false];
         }
-        $point = static function(int $i, float $scale) use ($cx, $cy, $r, $n): array {
+        $point = static function (int $i, float $scale) use ($cx, $cy, $r, $n): array {
             $angle = -M_PI / 2 + 2 * M_PI * $i / $n;
             return [round($cx + cos($angle) * $r * $scale, 1), round($cy + sin($angle) * $r * $scale, 1)];
         };

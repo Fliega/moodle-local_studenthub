@@ -35,7 +35,6 @@ use local_studenthub\search\quick_finder;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class ask_ai extends external_api {
-
     /**
      * Parameters.
      *

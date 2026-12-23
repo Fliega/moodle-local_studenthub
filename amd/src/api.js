@@ -22,6 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable promise/no-nesting, promise/no-return-wrap */
+
 import Ajax from 'core/ajax';
 import Pending from 'core/pending';
 import Templates from 'core/templates';

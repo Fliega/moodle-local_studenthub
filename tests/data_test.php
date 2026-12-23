@@ -18,11 +18,14 @@ declare(strict_types=1);
 
 namespace local_studenthub;
 
-use core_external\external_api;
 use local_studenthub\local\admin_data;
 use local_studenthub\local\student_data;
 use local_studenthub\local\teacher_data;
 use local_studenthub\widgets\registry;
+
+defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/webservice_helper.php');
 
 /**
  * Widget data: progress, grading queue, engagement, KPIs, and every widget rendering through the AJAX path.
@@ -36,7 +39,12 @@ use local_studenthub\widgets\registry;
  * @covers     \local_studenthub\local\admin_data
  * @covers     \local_studenthub\external\load_widget
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\student_data::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\teacher_data::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\admin_data::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\load_widget::class)]
 final class data_test extends \advanced_testcase {
+    use webservice_helper;
 
     /**
      * A course with three tracked pages, a student who completed one, a teacher and an assignment with a submission.
@@ -45,7 +53,6 @@ final class data_test extends \advanced_testcase {
      */
     private function setup_course(): array {
         global $CFG, $DB;
-        require_once($CFG->dirroot . '/mod/assign/tests/generator.php');
         $CFG->enablecompletion = 1;
         $gen = $this->getDataGenerator();
         $course = $gen->create_course(['enablecompletion' => 1, 'fullname' => 'Grundlagen der Statistik']);
@@ -63,11 +70,11 @@ final class data_test extends \advanced_testcase {
         $DB->insert_record('user_lastaccess', ['userid' => $student->id, 'courseid' => $course->id, 'timeaccess' => time()]);
 
         $assign = $gen->create_module('assign', ['course' => $course->id, 'name' => 'Laborbericht 2',
-            'assignsubmission_onlinetext_enabled' => 1, 'duedate' => time() + DAYSECS]);
+            'assignsubmission_onlinetext_enabled' => 1, 'submissiondrafts' => 0, 'duedate' => time() + DAYSECS,
+            'completion' => COMPLETION_TRACKING_MANUAL]);
         /** @var \mod_assign_generator $assigngen */
         $assigngen = $gen->get_plugin_generator('mod_assign');
         $assigngen->create_submission(['userid' => $student->id, 'cmid' => $assign->cmid, 'onlinetext' => 'Mein Bericht']);
-        $assigngen->submit(['userid' => $student->id, 'cmid' => $assign->cmid]);
         return [$course, $student, $teacher, $pages];
     }
 
@@ -118,8 +125,10 @@ final class data_test extends \advanced_testcase {
         $grade = $assign->get_user_grade((int)$student->id, true);
         $grade->grade = 80;
         $assign->update_grade($grade);
-        \core\event\user_graded::create_from_grade(\grade_grade::fetch(['userid' => $student->id,
-            'itemid' => \grade_item::fetch(['iteminstance' => $cm->instance, 'itemmodule' => 'assign'])->id]))->trigger();
+        $item = \grade_item::fetch(['iteminstance' => $cm->instance, 'itemmodule' => 'assign']);
+        $graded = \grade_grade::fetch(['userid' => $student->id, 'itemid' => $item->id]);
+        $graded->load_grade_item();
+        \core\event\user_graded::create_from_grade($graded)->trigger();
         $this->assertSame(0, teacher_data::queue((int)$teacher->id)['total']);
     }
 
@@ -146,7 +155,9 @@ final class data_test extends \advanced_testcase {
         $this->assertNull(admin_data::get());
         $this->assertCount(1, \core\task\manager::get_adhoc_tasks(task\compute_site_kpis::class));
         $sink = $this->redirectEvents();
+        ob_start();
         (new task\aggregate_analytics())->execute();
+        ob_end_clean();
         $this->assertCount(1, array_filter($sink->get_events(), static fn($e) => $e instanceof event\analytics_aggregated));
         $data = admin_data::get();
         $this->assertNotNull($data);
@@ -163,19 +174,21 @@ final class data_test extends \advanced_testcase {
         global $OUTPUT;
         $this->resetAfterTest();
         [, $student, $teacher] = $this->setup_course();
+        ob_start();
         (new task\aggregate_analytics())->execute();
+        ob_end_clean();
         foreach (['student' => $student, 'teacher' => $teacher, 'admin' => get_admin()] as $view => $user) {
             $this->setUser($user);
             \cache::make('local_studenthub', 'views')->purge();
             foreach (registry::for_view($view) as $name => $widget) {
-                $result = external_api::call_external_function('local_studenthub_load_widget', ['view' => $view, 'name' => $name]);
+                $result = $this->call_service('local_studenthub_load_widget', ['view' => $view, 'name' => $name]);
                 $this->assertFalse($result['error'], $name . ': ' . json_encode($result));
                 $html = $OUTPUT->render_from_template($result['data']['template'], json_decode($result['data']['data'], true));
                 $this->assertNotEmpty($html, $name);
             }
         }
         $this->setUser($student);
-        $result = external_api::call_external_function('local_studenthub_load_widget', ['view' => 'teacher', 'name' => 'grading_queue']);
+        $result = $this->call_service('local_studenthub_load_widget', ['view' => 'teacher', 'name' => 'grading_queue']);
         $this->assertTrue($result['error'], 'A student cannot load Teacher widgets.');
     }
 }

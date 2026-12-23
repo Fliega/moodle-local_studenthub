@@ -40,8 +40,12 @@ $PAGE->set_context($context);
 
 $data = admin_data::get();
 if (!$data) {
-    redirect(new moodle_url('/local/studenthub/index.php', ['view' => 'admin']), get_string('kpispending', 'local_studenthub'),
-        null, \core\output\notification::NOTIFY_INFO);
+    redirect(
+        new moodle_url('/local/studenthub/index.php', ['view' => 'admin']),
+        get_string('kpispending', 'local_studenthub'),
+        null,
+        \core\output\notification::NOTIFY_INFO
+    );
 }
 
 // Spreadsheet programs run cells that start with these characters as formulas.
@@ -56,8 +60,10 @@ $rows = [
     [get_string('kpi_users', 'local_studenthub'), $data['users']],
 ];
 foreach ($data['days'] as $day) {
-    $rows[] = [get_string('kpi_dailylogins', 'local_studenthub', userdate($day['day'] * DAYSECS + 12 * HOURSECS,
-        get_string('strftimedate', 'langconfig'))), $day['value']];
+    $rows[] = [get_string('kpi_dailylogins', 'local_studenthub', userdate(
+        $day['day'] * DAYSECS + 12 * HOURSECS,
+        get_string('strftimedate', 'langconfig')
+    )), $day['value']];
 }
 foreach ($data['cohorts'] as $cohort) {
     $rows[] = [get_string('kpi_cohort', 'local_studenthub', $cohort['name']),
@@ -65,5 +71,9 @@ foreach ($data['cohorts'] as $cohort) {
 }
 $rows = array_map(static fn($row) => array_map($safe, $row), $rows);
 \local_studenthub\event\kpis_exported::fire($context->id, ['format' => $format]);
-\core\dataformat::download_data('studenthub_kpis_' . userdate($data['time'], '%Y%m%d'), $format,
-    [get_string('kpi_name', 'local_studenthub'), get_string('kpi_value', 'local_studenthub')], new ArrayIterator($rows));
+\core\dataformat::download_data(
+    'studenthub_kpis_' . userdate($data['time'], '%Y%m%d'),
+    $format,
+    [get_string('kpi_name', 'local_studenthub'), get_string('kpi_value', 'local_studenthub')],
+    new ArrayIterator($rows)
+);

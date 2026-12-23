@@ -38,63 +38,164 @@ if ($hassiteconfig) {
     if ($ADMIN->fulltree) {
         $page->add(new admin_setting_heading("$c/generalintro", '', $str('settings_general_intro')));
         $page->add(new admin_setting_configcheckbox("$c/enabled", $str('enabled'), $str('enabled_help'), $d['enabled']));
-        $page->add(new admin_setting_configcheckbox("$c/replacedashboard", $str('replacedashboard'),
-            $str('replacedashboard_help'), $d['replacedashboard']));
-        $page->add(new admin_setting_configcheckbox("$c/primarynav", $str('primarynav'), $str('primarynav_help'),
-            $d['primarynav']));
+        $page->add(new admin_setting_configcheckbox(
+            "$c/replacedashboard",
+            $str('replacedashboard'),
+            $str('replacedashboard_help'),
+            $d['replacedashboard']
+        ));
+        $page->add(new admin_setting_configcheckbox(
+            "$c/primarynav",
+            $str('primarynav'),
+            $str('primarynav_help'),
+            $d['primarynav']
+        ));
         $page->hide_if("$c/primarynav", "$c/replacedashboard", 'checked');
-        $preset = new admin_setting_configselect("$c/preset", $str('preset'), $str('preset_help'), $d['preset'],
-            array_combine(\local_studenthub\local\presets::NAMES, array_map(static fn($p) => $str('preset_' . $p),
-            \local_studenthub\local\presets::NAMES)));
+        $preset = new admin_setting_configselect(
+            "$c/preset",
+            $str('preset'),
+            $str('preset_help'),
+            $d['preset'],
+            array_combine(\local_studenthub\local\presets::NAMES, array_map(
+                static fn($p) => $str('preset_' . $p),
+                \local_studenthub\local\presets::NAMES
+            ))
+        );
         $preset->set_updatedcallback('\local_studenthub\local\presets::apply');
         $page->add($preset);
-        $page->add(new admin_setting_configselect("$c/defaultdensity", $str('defaultdensity'), $str('defaultdensity_help'),
-            $d['defaultdensity'], ['airy' => $str('density_airy'), 'compact' => $str('density_compact')]));
-        $page->add(new admin_setting_configtextarea("$c/broadcast", $str('broadcast'), $str('broadcast_help'), $d['broadcast'],
-            PARAM_RAW_TRIMMED, 60, 3));
-        $page->add(new admin_setting_configselect("$c/broadcastlevel", $str('broadcastlevel'), $str('broadcastlevel_help'),
-            $d['broadcastlevel'], ['info' => $str('level_info'), 'success' => $str('level_success'),
-            'warning' => $str('level_warning'), 'danger' => $str('level_danger')]));
+        $page->add(new admin_setting_configselect(
+            "$c/defaultdensity",
+            $str('defaultdensity'),
+            $str('defaultdensity_help'),
+            $d['defaultdensity'],
+            ['airy' => $str('density_airy'), 'compact' => $str('density_compact')]
+        ));
+        $page->add(new admin_setting_configtextarea(
+            "$c/broadcast",
+            $str('broadcast'),
+            $str('broadcast_help'),
+            $d['broadcast'],
+            PARAM_RAW_TRIMMED,
+            60,
+            3
+        ));
+        $page->add(new admin_setting_configselect(
+            "$c/broadcastlevel",
+            $str('broadcastlevel'),
+            $str('broadcastlevel_help'),
+            $d['broadcastlevel'],
+            ['info' => $str('level_info'), 'success' => $str('level_success'),
+            'warning' => $str('level_warning'),
+            'danger' => $str('level_danger')]
+        ));
     }
     $ADMIN->add('local_studenthub', $page);
 
     // 2. Blueprints and shortcuts.
     $page = new admin_settingpage('local_studenthub_blueprints', $str('settings_blueprints'));
     if ($ADMIN->fulltree) {
-        $page->add(new admin_setting_heading("$c/blueprintsintro", '', $str('settings_blueprints_intro',
-            (new moodle_url('/local/studenthub/status.php'))->out(false))));
+        $page->add(new admin_setting_heading("$c/blueprintsintro", '', $str(
+            'settings_blueprints_intro',
+            (new moodle_url('/local/studenthub/status.php'))->out(false)
+        )));
         foreach (\local_studenthub\local\views::ALL as $view) {
             $page->add(new \local_studenthub\admin\setting_blueprint($view, $str('blueprint_' . $view), $str('blueprint_help')));
-            $page->add(new admin_setting_configtextarea("$c/shortcuts_$view", $str('shortcuts_' . $view), $str('shortcuts_help'),
-                $d['shortcuts_' . $view], PARAM_RAW_TRIMMED, 60, 4));
+            $page->add(new admin_setting_configtextarea(
+                "$c/shortcuts_$view",
+                $str('shortcuts_' . $view),
+                $str('shortcuts_help'),
+                $d['shortcuts_' . $view],
+                PARAM_RAW_TRIMMED,
+                60,
+                4
+            ));
         }
-        $page->add(new admin_setting_configtext("$c/maxshortcuts", $str('maxshortcuts'), $str('maxshortcuts_help'),
-            $d['maxshortcuts'], PARAM_INT, 4));
+        $page->add(new admin_setting_configtext(
+            "$c/maxshortcuts",
+            $str('maxshortcuts'),
+            $str('maxshortcuts_help'),
+            $d['maxshortcuts'],
+            PARAM_INT,
+            4
+        ));
     }
     $ADMIN->add('local_studenthub', $page);
 
     // 3. Data of the widgets.
     $page = new admin_settingpage('local_studenthub_data', $str('settings_data'));
     if ($ADMIN->fulltree) {
-        $page->add(new admin_setting_configtext("$c/maxcourses", $str('maxcourses'), $str('maxcourses_help'),
-            $d['maxcourses'], PARAM_INT, 4));
-        $page->add(new admin_setting_configtext("$c/minutesperactivity", $str('minutesperactivity'),
-            $str('minutesperactivity_help'), $d['minutesperactivity'], PARAM_INT, 4));
-        $page->add(new admin_setting_configselect("$c/creditlabel", $str('creditlabel'), $str('creditlabel_help'),
-            $d['creditlabel'], ['courses' => $str('creditlabel_courses'), 'trainings' => $str('creditlabel_trainings'),
-            'certificates' => $str('creditlabel_certificates')]));
-        $page->add(new admin_setting_configtext("$c/livemodules", $str('livemodules'), $str('livemodules_help'),
-            $d['livemodules'], PARAM_RAW_TRIMMED, 50));
-        $page->add(new admin_setting_configtext("$c/livewindowhours", $str('livewindowhours'), $str('livewindowhours_help'),
-            $d['livewindowhours'], PARAM_INT, 4));
-        $page->add(new admin_setting_configtext("$c/inactivedays", $str('inactivedays'), $str('inactivedays_help'),
-            $d['inactivedays'], PARAM_INT, 4));
-        $page->add(new admin_setting_configtext("$c/completiontarget", $str('completiontarget'), $str('completiontarget_help'),
-            $d['completiontarget'], PARAM_INT, 4));
-        $page->add(new admin_setting_configtext("$c/compliancetag", $str('compliancetag'), $str('compliancetag_help'),
-            $d['compliancetag'], PARAM_TAG, 20));
-        $page->add(new admin_setting_configtext("$c/compliancetarget", $str('compliancetarget'), $str('compliancetarget_help'),
-            $d['compliancetarget'], PARAM_INT, 4));
+        $page->add(new admin_setting_configtext(
+            "$c/maxcourses",
+            $str('maxcourses'),
+            $str('maxcourses_help'),
+            $d['maxcourses'],
+            PARAM_INT,
+            4
+        ));
+        $page->add(new admin_setting_configtext(
+            "$c/minutesperactivity",
+            $str('minutesperactivity'),
+            $str('minutesperactivity_help'),
+            $d['minutesperactivity'],
+            PARAM_INT,
+            4
+        ));
+        $page->add(new admin_setting_configselect(
+            "$c/creditlabel",
+            $str('creditlabel'),
+            $str('creditlabel_help'),
+            $d['creditlabel'],
+            ['courses' => $str('creditlabel_courses'), 'trainings' => $str('creditlabel_trainings'),
+            'certificates' => $str('creditlabel_certificates')]
+        ));
+        $page->add(new admin_setting_configtext(
+            "$c/livemodules",
+            $str('livemodules'),
+            $str('livemodules_help'),
+            $d['livemodules'],
+            PARAM_RAW_TRIMMED,
+            50
+        ));
+        $page->add(new admin_setting_configtext(
+            "$c/livewindowhours",
+            $str('livewindowhours'),
+            $str('livewindowhours_help'),
+            $d['livewindowhours'],
+            PARAM_INT,
+            4
+        ));
+        $page->add(new admin_setting_configtext(
+            "$c/inactivedays",
+            $str('inactivedays'),
+            $str('inactivedays_help'),
+            $d['inactivedays'],
+            PARAM_INT,
+            4
+        ));
+        $page->add(new admin_setting_configtext(
+            "$c/completiontarget",
+            $str('completiontarget'),
+            $str('completiontarget_help'),
+            $d['completiontarget'],
+            PARAM_INT,
+            4
+        ));
+        $page->add(new admin_setting_configtext(
+            "$c/compliancetag",
+            $str('compliancetag'),
+            $str('compliancetag_help'),
+            $d['compliancetag'],
+            PARAM_TAG,
+            20
+        ));
+        $page->add(new admin_setting_configtext(
+            "$c/compliancetarget",
+            $str('compliancetarget'),
+            $str('compliancetarget_help'),
+            $d['compliancetarget'],
+            PARAM_INT,
+            4
+        ));
         $page->add(new admin_setting_configtext("$c/seats", $str('seats'), $str('seats_help'), $d['seats'], PARAM_INT, 8));
     }
     $ADMIN->add('local_studenthub', $page);
@@ -102,13 +203,21 @@ if ($hassiteconfig) {
     // 4. Search.
     $page = new admin_settingpage('local_studenthub_search', $str('settings_search'));
     if ($ADMIN->fulltree) {
-        $page->add(new admin_setting_configcheckbox("$c/globalsearch", $str('globalsearch'), $str('globalsearch_help'),
-            $d['globalsearch']));
+        $page->add(new admin_setting_configcheckbox(
+            "$c/globalsearch",
+            $str('globalsearch'),
+            $str('globalsearch_help'),
+            $d['globalsearch']
+        ));
         $page->add(new admin_setting_configcheckbox("$c/aisearch", $str('aisearch'), $str('aisearch_help'), $d['aisearch']));
     }
     $ADMIN->add('local_studenthub', $page);
 
     // 5. Status and rollout.
-    $ADMIN->add('local_studenthub', new admin_externalpage('local_studenthub_status', $str('status'),
-        new moodle_url('/local/studenthub/status.php'), 'moodle/site:config'));
+    $ADMIN->add('local_studenthub', new admin_externalpage(
+        'local_studenthub_status',
+        $str('status'),
+        new moodle_url('/local/studenthub/status.php'),
+        'moodle/site:config'
+    ));
 }
