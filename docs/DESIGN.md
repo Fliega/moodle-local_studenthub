@@ -25,7 +25,7 @@ With "Replace the Dashboard" on, two hook callbacks make the hub the only Dashbo
 
 ## Views and capabilities
 
-The Student view needs `viewstudent` in at least one enrolled course, the Teacher view `viewteacher`. Both are course-level capabilities, so a person who studies in one course and teaches in another gets both views and a switcher. The Admin view needs `viewadmin` in the system context.
+The Student view needs `viewstudent` in at least one enrolled course, the Teacher view `viewteacher`. Both are course-level capabilities, so a person who studies in one course and teaches in another gets both views and a switcher. Users without any view, for example without courses, get the Student view. The Admin view needs `viewadmin` in the system context.
 
 ## Layout storage
 
@@ -38,6 +38,8 @@ The Student view needs `viewstudent` in at least one enrolled course, the Teache
 `force` is the rollout counter of the view at the time of saving. When an Admin rolls out a blueprint the counter goes up, and older personal layouts are ignored from the next visit on.
 
 ## Mockups
+
+The images show the layout with example data. They are not captures of a running site.
 
 | | |
 |---|---|
