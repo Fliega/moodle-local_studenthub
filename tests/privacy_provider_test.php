@@ -21,6 +21,7 @@ namespace local_studenthub;
 use core_privacy\local\request\writer;
 use local_studenthub\privacy\provider;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\privacy\provider::class)]
 /**
  * Privacy provider.
  *
@@ -30,7 +31,6 @@ use local_studenthub\privacy\provider;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_studenthub\privacy\provider
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\privacy\provider::class)]
 final class privacy_provider_test extends \core_privacy\tests\provider_testcase {
     /**
      * Layouts and the last view are exported as user preferences.

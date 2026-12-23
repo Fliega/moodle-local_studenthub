@@ -27,6 +27,10 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/webservice_helper.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\student_data::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\teacher_data::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\admin_data::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\load_widget::class)]
 /**
  * Widget data: progress, grading queue, engagement, KPIs, and every widget rendering through the AJAX path.
  *
@@ -39,10 +43,6 @@ require_once(__DIR__ . '/webservice_helper.php');
  * @covers     \local_studenthub\local\admin_data
  * @covers     \local_studenthub\external\load_widget
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\student_data::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\teacher_data::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\admin_data::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\load_widget::class)]
 final class data_test extends \advanced_testcase {
     use webservice_helper;
 

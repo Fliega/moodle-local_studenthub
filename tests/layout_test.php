@@ -24,6 +24,9 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/webservice_helper.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\layout::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\save_layout::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\reset_layout::class)]
 /**
  * Blueprints, personal layouts and the layout web services.
  *
@@ -35,9 +38,6 @@ require_once(__DIR__ . '/webservice_helper.php');
  * @covers     \local_studenthub\external\save_layout
  * @covers     \local_studenthub\external\reset_layout
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\layout::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\save_layout::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\reset_layout::class)]
 final class layout_test extends \advanced_testcase {
     use webservice_helper;
 

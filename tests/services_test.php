@@ -22,6 +22,14 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/webservice_helper.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\search::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\search\quick_finder::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\ask_ai::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\search\ai_helper::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\message_inactive::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\teacher_data::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\student_data::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\output\hub::class)]
 /**
  * Search and outreach web services, and the hub page renderable.
  *
@@ -38,14 +46,6 @@ require_once(__DIR__ . '/webservice_helper.php');
  * @covers     \local_studenthub\local\student_data
  * @covers     \local_studenthub\output\hub
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\search::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\search\quick_finder::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\ask_ai::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\search\ai_helper::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\external\message_inactive::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\teacher_data::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\local\student_data::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\output\hub::class)]
 final class services_test extends \advanced_testcase {
     use webservice_helper;
 

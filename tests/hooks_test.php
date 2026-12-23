@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace local_studenthub;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\hook_callbacks::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\widgets\course_grid::class)]
 /**
  * Dashboard replacement, navigation and the course limit.
  *
@@ -28,8 +30,6 @@ namespace local_studenthub;
  * @covers     \local_studenthub\hook_callbacks
  * @covers     \local_studenthub\widgets\course_grid
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\hook_callbacks::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_studenthub\widgets\course_grid::class)]
 final class hooks_test extends \advanced_testcase {
     /**
      * Keys of the primary navigation for the current user.
