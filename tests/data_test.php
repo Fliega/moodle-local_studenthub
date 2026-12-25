@@ -133,6 +133,64 @@ final class data_test extends \advanced_testcase {
     }
 
     /**
+     * With separate groups a teacher without access to all groups counts the submissions of the own groups only.
+     */
+    public function test_grading_queue_separate_groups(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['groupmode' => SEPARATEGROUPS, 'groupmodeforce' => 1]);
+        $assign = $gen->create_module('assign', ['course' => $course->id, 'assignsubmission_onlinetext_enabled' => 1,
+            'submissiondrafts' => 0]);
+        $groups = [$gen->create_group(['courseid' => $course->id]), $gen->create_group(['courseid' => $course->id])];
+        $students = [];
+        foreach ([0, 0, 1, null, 0] as $i => $group) {
+            $students[$i] = $gen->create_and_enrol($course, 'student');
+            if ($group !== null) {
+                groups_add_member($groups[$group], $students[$i]);
+            }
+            $this->setUser($students[$i]);
+            $gen->get_plugin_generator('mod_assign')->create_submission(['userid' => $students[$i]->id, 'cmid' => $assign->cmid,
+                'onlinetext' => 'Text']);
+        }
+        // The work of somebody who has left the course does not wait for anybody.
+        $DB->set_field('user_enrolments', 'status', ENROL_USER_SUSPENDED, ['userid' => $students[4]->id]);
+        $editor = $gen->create_and_enrol($course, 'editingteacher');
+        $member = $gen->create_and_enrol($course, 'teacher');
+        groups_add_member($groups[0], $member);
+        $outside = $gen->create_and_enrol($course, 'teacher');
+
+        foreach ([[$editor, 4, 5], [$member, 2, 3], [$outside, 0, 0]] as [$teacher, $expected, $learners]) {
+            $this->setUser($teacher);
+            $this->assertSame($expected, teacher_data::queue((int)$teacher->id)['total']);
+            $insights = registry::for_view('teacher')['course_insights']->export((int)$teacher->id, []);
+            $this->assertSame($expected, $insights['courses'][0]['pending']);
+            $this->assertSame(
+                get_string('studentcount', 'local_studenthub', $learners),
+                $insights['courses'][0]['studentslabel']
+            );
+        }
+    }
+
+    /**
+     * Special characters in names are escaped once, by the template.
+     */
+    public function test_names_are_escaped_once(): void {
+        global $DB, $OUTPUT;
+        $this->resetAfterTest();
+        [$course, $student, $teacher] = $this->setup_course();
+        $DB->set_field('course', 'fullname', 'Biology & Chemistry', ['id' => $course->id]);
+        rebuild_course_cache((int) $course->id, true);
+        $this->setUser($teacher);
+        $data = registry::for_view('teacher')['grading_queue']->export((int)$teacher->id, []);
+        $html = $OUTPUT->render_from_template('local_studenthub/widget_grading_queue', $data);
+        $this->assertStringContainsString('Biology &amp; Chemistry', $html);
+        $this->assertStringNotContainsString('&amp;amp;', $html);
+        $this->setUser($student);
+        $this->assertSame('Biology & Chemistry', student_data::build((int)$student->id)['courses'][0]['fullname']);
+    }
+
+    /**
      * Engagement figures and the inactive student list.
      */
     public function test_engagement(): void {

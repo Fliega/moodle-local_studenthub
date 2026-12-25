@@ -58,18 +58,26 @@ class course_insights extends base {
         $courses = [];
         $all = teacher_data::courses($userid);
         $limit = max(1, \local_studenthub\local\config::int('maxcourses'));
+        $pending = [];
+        foreach (teacher_data::queue($userid)['items'] as $item) {
+            $pending[$item['courseid']] = ($pending[$item['courseid']] ?? 0) + $item['pending'];
+        }
         foreach (teacher_data::course_figures(array_slice($all, 0, $limit)) as $courseid => $figures) {
             $course = get_course($courseid);
             $context = \context_course::instance($courseid);
+            $groupids = teacher_data::group_limit($courseid, $userid);
+            if ($groupids !== null) {
+                $figures = teacher_data::course_figures([$courseid], $groupids)[$courseid];
+            }
             $courses[] = [
                 'id' => $courseid,
-                'fullname' => format_string($course->fullname, true, ['context' => $context]),
+                'fullname' => format_string($course->fullname, true, ['context' => $context, 'escape' => false]),
                 'url' => (new \moodle_url('/course/view.php', ['id' => $courseid]))->out(false),
                 'studentslabel' => get_string('studentcount', 'local_studenthub', $figures['students']),
                 'percent' => $figures['percent'],
                 'hasprogress' => $figures['percent'] !== null,
-                'pending' => $figures['pending'],
-                'pendinglabel' => get_string('pendinggrades', 'local_studenthub', $figures['pending']),
+                'pending' => $pending[$courseid] ?? 0,
+                'pendinglabel' => get_string('pendinggrades', 'local_studenthub', $pending[$courseid] ?? 0),
                 'canadmin' => has_capability('moodle/course:update', $context, $userid),
                 'adminurl' => (new \moodle_url('/course/edit.php', ['id' => $courseid]))->out(false),
                 'image' => \local_studenthub\local\student_data::pattern($courseid),

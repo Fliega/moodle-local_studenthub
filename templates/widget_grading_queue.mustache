@@ -44,7 +44,7 @@
                     <span class="fw-semibold">{{course}}:</span> {{activity}} ({{pendinglabel}})
                     {{#due}}<span class="small {{#overdue}}text-danger{{/overdue}}{{^overdue}}text-body-secondary{{/overdue}}"> · {{#str}} duedate, local_studenthub, {{due}} {{/str}}</span>{{/due}}
                 </div>
-                <a class="btn btn-primary btn-sm" href="{{url}}">{{#first}}{{#str}} gradenow, local_studenthub {{/str}}{{/first}}{{^first}}{{#str}} grade, local_studenthub {{/str}}{{/first}}<span class="visually-hidden">: {{activity}}</span></a>
+                <a class="btn btn-primary btn-sm text-nowrap flex-shrink-0" href="{{url}}">{{#first}}{{#str}} gradenow, local_studenthub {{/str}}{{/first}}{{^first}}{{#str}} grade, local_studenthub {{/str}}{{/first}}<span class="visually-hidden">: {{activity}}</span></a>
             </li>
             {{/items}}
         </ul>

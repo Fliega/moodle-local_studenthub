@@ -166,12 +166,12 @@ final class quick_finder {
         $needle = \core_text::strtolower($query);
         foreach (self::my_courses() as $course) {
             $context = \context_course::instance((int)$course->id);
-            $name = format_string($course->fullname, true, ['context' => $context]);
+            $name = format_string($course->fullname, true, ['context' => $context, 'escape' => false]);
             if (!str_contains(\core_text::strtolower($name . ' ' . $course->shortname), $needle)) {
                 continue;
             }
             $out[] = ['kind' => 'course', 'kindlabel' => get_string('course'), 'title' => $name,
-                'detail' => format_string($course->shortname, true, ['context' => $context]),
+                'detail' => format_string($course->shortname, true, ['context' => $context, 'escape' => false]),
                 'url' => (new \moodle_url('/course/view.php', ['id' => $course->id]))->out(false)];
             if (count($out) >= self::PER_KIND) {
                 break;
@@ -196,7 +196,8 @@ final class quick_finder {
                     continue;
                 }
                 $out[] = ['kind' => 'activity', 'kindlabel' => get_string('modulename', $cm->modname),
-                    'title' => $cm->get_formatted_name(), 'detail' => format_string($course->fullname),
+                    'title' => $cm->get_formatted_name(['escape' => false]),
+                    'detail' => format_string($course->fullname, true, ['escape' => false]),
                     'url' => $cm->url->out(false), 'icon' => $cm->get_icon_url()->out(false)];
                 if (count($out) >= self::PER_KIND) {
                     return $out;
@@ -249,7 +250,8 @@ final class quick_finder {
                 continue;
             }
             $out[] = ['kind' => 'discussion', 'kindlabel' => get_string('discussion', 'forum'),
-                'title' => format_string($row->name, true, ['context' => $context]), 'detail' => $cm->get_formatted_name(),
+                'title' => format_string($row->name, true, ['context' => $context, 'escape' => false]),
+                'detail' => $cm->get_formatted_name(['escape' => false]),
                 'url' => (new \moodle_url('/mod/forum/discuss.php', ['d' => $row->id]))->out(false)];
             if (count($out) >= self::PER_KIND) {
                 break;
@@ -299,7 +301,7 @@ final class quick_finder {
                 }
             }
             $out[] = ['kind' => 'event', 'kindlabel' => get_string('kind_event', 'local_studenthub'),
-                'title' => format_string($row->name),
+                'title' => format_string($row->name, true, ['escape' => false]),
                 'detail' => userdate((int)$row->timestart, get_string('strftimedatetimeshort', 'langconfig')),
                 'url' => (new \moodle_url('/calendar/view.php', ['view' => 'day', 'time' => $row->timestart]))->out(false)];
             if (count($out) >= self::PER_KIND) {
@@ -353,7 +355,7 @@ final class quick_finder {
             foreach ($cohorts as $cohort) {
                 $url = new \moodle_url('/cohort/index.php', ['contextid' => $cohort->contextid, 'search' => $cohort->name]);
                 $out[] = ['kind' => 'cohort', 'kindlabel' => get_string('cohort', 'cohort'),
-                    'title' => format_string($cohort->name), 'detail' => '', 'url' => $url->out(false)];
+                    'title' => format_string($cohort->name, true, ['escape' => false]), 'detail' => '', 'url' => $url->out(false)];
             }
         }
         if (has_capability('moodle/site:config', $system)) {

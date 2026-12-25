@@ -84,7 +84,7 @@ The images are mockups with example data. They show the layout of the views.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested), MySQL |
-| Release | 1.0.2 (stable) |
+| Release | 1.0.3 (stable) |
 | Dependencies | None. Optional: global search, an AI provider, a conferencing activity |
 
 Progress figures need completion tracking, study streaks and daily logins need the standard log, and the figures for

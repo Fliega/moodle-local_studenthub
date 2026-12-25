@@ -1,6 +1,13 @@
 <!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
 # Changelog
 
+## 1.0.3 (2026-12-25)
+
+- Grading queue and course insights: teachers in courses with separate groups see only the numbers of their own groups. Before, the numbers of open submissions covered the whole course. People without an active enrolment are no longer counted.
+- The timeline tab of learners loads again. It ended with an error message before.
+- Names with characters such as `&` are shown correctly.
+- Layout on phones: the search field, the tabs, the grading buttons and the table on the status page fit the screen.
+
 ## 1.0.2 (2026-12-23)
 
 Security release.

@@ -27,6 +27,8 @@ Feature: Student view of the hub
     Then I should see "Welcome back, Lena"
     And I should see "Continue where you left off"
     And I should see "Grundlagen der Statistik" in the "section[data-widget='course_grid']" "css_element"
+    And I should see "Timeline" in the "section[data-widget='student_tabs']" "css_element"
+    And I should not see "This widget could not be loaded"
     And I should not see "Needs grading"
     And I should not see "Switch view"
     And the page should meet accessibility standards

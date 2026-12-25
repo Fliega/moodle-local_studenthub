@@ -220,7 +220,10 @@ final class admin_data {
         foreach ($cohorts as $cohort) {
             $rate = $rates[$cohort->id] ?? null;
             $out[] = ['id' => (int)$cohort->id,
-                'name' => format_string($cohort->name, true, ['context' => \context::instance_by_id((int)$cohort->contextid)]),
+                'name' => format_string($cohort->name, true, [
+                    'context' => \context::instance_by_id((int)$cohort->contextid),
+                    'escape' => false,
+                ]),
                 'members' => (int)$cohort->members,
                 'percent' => $rate && (int)$rate->total ? (int)round(100 * (int)$rate->done / (int)$rate->total) : null];
         }
