@@ -74,7 +74,7 @@ class student_tabs extends base {
             foreach (badges_get_user_badges($userid, 0, 0, self::LIMIT) as $badge) {
                 $context = $badge->type == BADGE_TYPE_SITE ? \context_system::instance()
                     : \context_course::instance((int)$badge->courseid);
-                $badges[] = ['name' => format_string($badge->name, true, ['context' => $context]),
+                $badges[] = ['name' => format_string($badge->name, true, ['context' => $context, 'escape' => false]),
                     'image' => \moodle_url::make_pluginfile_url(
                         $context->id,
                         'badges',
@@ -108,10 +108,12 @@ class student_tabs extends base {
      * @return array[]
      */
     public static function timeline(int $userid): array {
-        global $USER;
+        global $CFG, $USER;
         if ((int)$USER->id !== $userid) {
             return [];
         }
+        // The event constants are not loaded in a web service request.
+        require_once($CFG->dirroot . '/calendar/lib.php');
         $now = time();
         $out = [];
         $events = \core_calendar\local\api::get_action_events_by_timesort($now - DAYSECS, null, null, self::LIMIT);
@@ -120,8 +122,8 @@ class student_tabs extends base {
             $action = $event->get_action();
             $course = $event->get_course() ? $event->get_course()->get('fullname') : '';
             $out[] = [
-                'name' => format_string($event->get_name()),
-                'course' => format_string((string)$course),
+                'name' => format_string($event->get_name(), true, ['escape' => false]),
+                'course' => format_string((string)$course, true, ['escape' => false]),
                 'url' => $action ? $action->get_url()->out(false) : '',
                 'actionname' => $action ? $action->get_name() : '',
                 'time' => userdate($time, get_string('strftimedatetimeshort', 'langconfig')),
@@ -150,8 +152,8 @@ class student_tabs extends base {
         $out = [];
         foreach ($rows as $row) {
             $context = \context_course::instance((int)$row->courseid);
-            $out[] = ['name' => format_string($row->name, true, ['context' => $context]),
-                'course' => format_string($row->fullname, true, ['context' => $context]),
+            $out[] = ['name' => format_string($row->name, true, ['context' => $context, 'escape' => false]),
+                'course' => format_string($row->fullname, true, ['context' => $context, 'escape' => false]),
                 'members' => get_string('podmembers', 'local_studenthub', (int)$row->members),
                 'url' => (new \moodle_url('/user/index.php', ['id' => (int)$row->courseid]))->out(false)];
         }

@@ -84,8 +84,8 @@
             </li>
         </ul>
         <form class="lsh-search d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0" role="search" data-region="searchform">
+            <label class="visually-hidden" for="lsh-q">{{#str}} search {{/str}}</label>
             <div class="input-group">
-                <label class="visually-hidden" for="lsh-q">{{#str}} search {{/str}}</label>
                 <input type="search" class="form-control" id="lsh-q" name="q" autocomplete="off" minlength="2"
                     placeholder="{{searchplaceholder}}" aria-describedby="lsh-q-key" aria-controls="lsh-results">
                 <span class="input-group-text lsh-kbd d-none d-md-flex" id="lsh-q-key"><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>K</kbd></span>

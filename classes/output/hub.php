@@ -98,7 +98,7 @@ class hub implements \renderable, \templatable {
             'view' => $this->view,
             'viewlabel' => get_string('view_' . $this->view, 'local_studenthub'),
             'greeting' => get_string('greeting', 'local_studenthub', (object)[
-                'name' => format_string($USER->firstname),
+                'name' => format_string($USER->firstname, true, ['escape' => false]),
                 'date' => userdate(time(), get_string('strftimedaydate', 'langconfig')),
             ]),
             'hasswitcher' => count($available) > 1,

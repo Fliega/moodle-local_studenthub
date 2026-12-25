@@ -35,7 +35,7 @@
 <div class="card lsh-card" data-region="tabs">
     <div class="card-body">
         <h2 class="visually-hidden">{{#str}} widget_student_tabs, local_studenthub {{/str}}</h2>
-        <ul class="nav nav-pills nav-fill flex-nowrap lsh-tabs mb-3 p-1 rounded-3 small" role="tablist">
+        <ul class="nav nav-pills nav-fill lsh-tabs mb-3 p-1 rounded-3 small" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="lsh-tab-timeline-{{uniqid}}" data-bs-toggle="tab"
                     data-bs-target="#lsh-pane-timeline-{{uniqid}}" type="button" role="tab" aria-controls="lsh-pane-timeline-{{uniqid}}"
@@ -69,7 +69,7 @@
                     </li>
                     {{/timeline}}
                 </ul>
-                <a class="small" href="{{timelineurl}}">{{#str}} showall, local_studenthub {{/str}}</a>
+                <a class="small d-inline-block py-1" href="{{timelineurl}}">{{#str}} showall, local_studenthub {{/str}}</a>
             </div>
             {{#badgesenabled}}
             <div class="tab-pane fade" id="lsh-pane-badges-{{uniqid}}" role="tabpanel" aria-labelledby="lsh-tab-badges-{{uniqid}}" tabindex="0">
@@ -81,7 +81,7 @@
                         <span class="small d-block">{{name}}</span><span class="small text-body-secondary">{{date}}</span></a></li>
                     {{/badges}}
                 </ul>
-                <a class="small" href="{{badgesurl}}">{{#str}} showall, local_studenthub {{/str}}</a>
+                <a class="small d-inline-block py-1" href="{{badgesurl}}">{{#str}} showall, local_studenthub {{/str}}</a>
             </div>
             {{/badgesenabled}}
             <div class="tab-pane fade" id="lsh-pane-pods-{{uniqid}}" role="tabpanel" aria-labelledby="lsh-tab-pods-{{uniqid}}" tabindex="0">

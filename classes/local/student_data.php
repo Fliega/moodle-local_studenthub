@@ -121,12 +121,12 @@ final class student_data {
             }
             $percent = $total ? (int)round(100 * $done / $total) : null;
             $category = \core_course_category::get((int)$course->category, IGNORE_MISSING, true);
-            $categoryname = $category ? $category->get_formatted_name() : '';
+            $categoryname = $category ? $category->get_formatted_name(['escape' => false]) : '';
             $action = $done === 0 && empty($lastaccess[$courseid]) ? 'start' : ($next ? 'resume' : 'open');
             $item = [
                 'id' => $courseid,
-                'fullname' => format_string($course->fullname, true, ['context' => $context]),
-                'shortname' => format_string($course->shortname, true, ['context' => $context]),
+                'fullname' => format_string($course->fullname, true, ['context' => $context, 'escape' => false]),
+                'shortname' => format_string($course->shortname, true, ['context' => $context, 'escape' => false]),
                 'category' => $categoryname,
                 'url' => (new \moodle_url('/course/view.php', ['id' => $courseid]))->out(false),
                 'image' => $images[$courseid] ?? self::pattern($courseid),
@@ -134,7 +134,7 @@ final class student_data {
                 'percent' => $percent,
                 'hasprogress' => $percent !== null,
                 'remaining' => $total - $done,
-                'next' => $next ? $next->get_formatted_name() : '',
+                'next' => $next ? $next->get_formatted_name(['escape' => false]) : '',
                 'nexturl' => $next && $next->url ? $next->url->out(false) : '',
                 'action' => $action,
                 'actionurl' => $action === 'open' || !$next || !$next->url
@@ -287,9 +287,9 @@ final class student_data {
             }
             $start = (int)$event->timestart;
             $out[] = [
-                'name' => format_string($event->name, true, ['context' => \context_module::instance($cm->id)]),
-                'activity' => $cm->get_formatted_name(),
-                'course' => format_string($modinfo->get_course()->fullname),
+                'name' => format_string($event->name, true, ['context' => \context_module::instance($cm->id), 'escape' => false]),
+                'activity' => $cm->get_formatted_name(['escape' => false]),
+                'course' => format_string($modinfo->get_course()->fullname, true, ['escape' => false]),
                 'provider' => get_string('modulename', $cm->modname),
                 'url' => $cm->url ? $cm->url->out(false) : '',
                 'start' => $start,

@@ -69,15 +69,16 @@ final class teacher_data {
      * Figures of courses, from the cache or calculated together for the missing ones.
      *
      * @param int[] $courseids
+     * @param int[]|null $groupids Only members of these groups, never cached; null for everybody.
      * @return array<int, array> Course id to students, percent, pending, inactive and per-assignment queue.
      */
-    public static function course_figures(array $courseids): array {
+    public static function course_figures(array $courseids, ?array $groupids = null): array {
         global $DB;
         if (!$courseids) {
             return [];
         }
         $cache = \cache::make('local_studenthub', 'teacher_queues');
-        $found = array_filter($cache->get_many($courseids), 'is_array');
+        $found = $groupids === null ? array_filter($cache->get_many($courseids), 'is_array') : [];
         $missing = array_values(array_diff($courseids, array_keys($found)));
         if (!$missing) {
             return $found;
@@ -85,10 +86,16 @@ final class teacher_data {
         $roles = self::learner_roles() ?: [0];
         [$cinsql, $cparams] = $DB->get_in_or_equal($missing, SQL_PARAMS_NAMED, 'c');
         [$rinsql, $rparams] = $DB->get_in_or_equal($roles, SQL_PARAMS_NAMED, 'r');
+        $members = '';
+        if ($groupids !== null) {
+            [$ginsql, $gparams] = $DB->get_in_or_equal($groupids ?: [0], SQL_PARAMS_NAMED, 'g');
+            $members = " AND EXISTS (SELECT 1 FROM {groups_members} gm WHERE gm.userid = ra.userid AND gm.groupid $ginsql)";
+            $rparams += $gparams;
+        }
         $students = $DB->get_records_sql_menu("SELECT ctx.instanceid, COUNT(DISTINCT ra.userid)
                                                  FROM {role_assignments} ra
                                                  JOIN {context} ctx ON ctx.id = ra.contextid AND ctx.contextlevel = :level
-                                                WHERE ctx.instanceid $cinsql AND ra.roleid $rinsql
+                                                WHERE ctx.instanceid $cinsql AND ra.roleid $rinsql $members
                                              GROUP BY ctx.instanceid", ['level' => CONTEXT_COURSE] + $cparams + $rparams);
         $trackable = $DB->get_records_sql_menu("SELECT course, COUNT(1) FROM {course_modules}
                                                  WHERE course $cinsql AND completion > 0 AND visible = 1
@@ -102,7 +109,7 @@ final class teacher_data {
                                                   AND EXISTS (SELECT 1 FROM {role_assignments} ra
                                                                 JOIN {context} ctx ON ctx.id = ra.contextid
                                                                WHERE ctx.contextlevel = :level AND ctx.instanceid = cm.course
-                                                                     AND ra.userid = cmc.userid AND ra.roleid $rinsql)
+                                                                     AND ra.userid = cmc.userid AND ra.roleid $rinsql $members)
                                          GROUP BY cm.course", ['level' => CONTEXT_COURSE] + $cparams + $rparams);
         $since = time() - config::int('inactivedays') * DAYSECS;
         $inactive = $DB->get_records_sql_menu(
@@ -112,7 +119,7 @@ final class teacher_data {
                                                  JOIN {user} u ON u.id = ra.userid AND u.deleted = 0 AND u.suspended = 0
                                             LEFT JOIN {user_lastaccess} ula ON ula.userid = ra.userid
                                                       AND ula.courseid = ctx.instanceid
-                                                WHERE ctx.instanceid $cinsql AND ra.roleid $rinsql
+                                                WHERE ctx.instanceid $cinsql AND ra.roleid $rinsql $members
                                                       AND (ula.id IS NULL OR ula.timeaccess < :since)
                                                       AND EXISTS (SELECT 1 FROM {user_enrolments} ue
                                                                     JOIN {enrol} e ON e.id = ue.enrolid
@@ -126,7 +133,7 @@ final class teacher_data {
             'now1' => time() + 1,
             'now2' => time()] + $cparams + $rparams
         );
-        $queues = self::grading_counts($missing);
+        $queues = self::grading_counts($missing, null, $groupids);
         $new = [];
         foreach ($missing as $courseid) {
             $count = (int)($students[$courseid] ?? 0);
@@ -139,7 +146,9 @@ final class teacher_data {
                 'pending' => array_sum(array_column($queues[$courseid] ?? [], 'pending')),
             ];
         }
-        $cache->set_many($new);
+        if ($groupids === null) {
+            $cache->set_many($new);
+        }
         return $found + $new;
     }
 
@@ -149,15 +158,31 @@ final class teacher_data {
      * A submission waits for grading when it is the latest attempt, has been submitted, and has no grade or
      * a grade older than the submission.
      *
+     * Like the grading table, it leaves out people without an active enrolment.
+     *
      * @param int[] $courseids
+     * @param int[]|null $assignids Only these assignments, null for all.
+     * @param int[]|null $groupids Only members of these groups, null for everybody.
      * @return array<int, array[]> Course id to assignments with pending count, oldest submission and due date.
      */
-    public static function grading_counts(array $courseids): array {
+    public static function grading_counts(array $courseids, ?array $assignids = null, ?array $groupids = null): array {
         global $DB;
-        if (!$courseids) {
+        if (!$courseids || $assignids === [] || $groupids === []) {
             return [];
         }
         [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
+        $only = '';
+        if ($assignids !== null) {
+            [$ainsql, $aparams] = $DB->get_in_or_equal($assignids, SQL_PARAMS_NAMED, 'a');
+            $only .= " AND a.id $ainsql";
+            $params += $aparams;
+        }
+        if ($groupids !== null) {
+            [$ginsql, $gparams] = $DB->get_in_or_equal($groupids, SQL_PARAMS_NAMED, 'g');
+            $only .= " AND EXISTS (SELECT 1 FROM {groups_members} gm WHERE gm.userid = s.userid AND gm.groupid $ginsql)";
+            $params += $gparams;
+        }
+        $params += ['enabled' => ENROL_INSTANCE_ENABLED, 'active' => ENROL_USER_ACTIVE, 'now1' => time() + 1, 'now2' => time()];
         $rows = $DB->get_records_sql("SELECT a.id, a.course, a.name, a.duedate, COUNT(s.id) AS pending,
                                              MIN(s.timemodified) AS oldest
                                         FROM {assign} a
@@ -165,8 +190,14 @@ final class teacher_data {
                                              AND s.status = 'submitted' AND s.userid <> 0
                                    LEFT JOIN {assign_grades} g ON g.assignment = s.assignment AND g.userid = s.userid
                                              AND g.attemptnumber = s.attemptnumber
-                                       WHERE a.course $insql
+                                       WHERE a.course $insql $only
                                              AND (g.id IS NULL OR g.grade IS NULL OR g.grade < 0 OR g.timemodified < s.timemodified)
+                                             AND EXISTS (SELECT 1 FROM {user_enrolments} ue
+                                                           JOIN {enrol} e ON e.id = ue.enrolid
+                                                          WHERE e.courseid = a.course AND ue.userid = s.userid
+                                                                AND e.status = :enabled AND ue.status = :active
+                                                                AND ue.timestart < :now1
+                                                                AND (ue.timeend = 0 OR ue.timeend > :now2))
                                     GROUP BY a.id, a.course, a.name, a.duedate", $params);
         $out = [];
         foreach ($rows as $row) {
@@ -177,7 +208,39 @@ final class teacher_data {
     }
 
     /**
-     * The grading queue across courses, filtered to assignments the user may grade.
+     * Replaces the figures of assignments with separate groups by those of the groups the user may see.
+     *
+     * The cached figures cover the whole course.
+     *
+     * @param int $courseid
+     * @param int $userid
+     * @param array[] $entries Entries of grading_counts() keyed by assignment id.
+     * @param \cm_info[] $cms Course modules keyed by assignment id.
+     * @return array[]
+     */
+    private static function limit_to_groups(int $courseid, int $userid, array $entries, array $cms): array {
+        $limited = [];
+        foreach (array_keys($entries) as $assignid) {
+            $cm = $cms[$assignid];
+            if (
+                groups_get_activity_groupmode($cm) != SEPARATEGROUPS ||
+                    has_capability('moodle/site:accessallgroups', \context_module::instance($cm->id), $userid)
+            ) {
+                continue;
+            }
+            // One query for all assignments of the same grouping.
+            $limited[(int)$cm->groupingid][] = $assignid;
+            unset($entries[$assignid]);
+        }
+        foreach ($limited as $groupingid => $assignids) {
+            $groupids = array_map('intval', array_keys(groups_get_all_groups($courseid, $userid, $groupingid)));
+            $entries += array_column(self::grading_counts([$courseid], $assignids, $groupids)[$courseid] ?? [], null, 'assignid');
+        }
+        return $entries;
+    }
+
+    /**
+     * The grading queue across courses, filtered to assignments and learners the user may grade.
      *
      * @param int $userid
      * @return array{items: array[], total: int, courses: int, oldest: int}
@@ -190,15 +253,18 @@ final class teacher_data {
             }
             $modinfo = get_fast_modinfo($courseid, $userid);
             $instances = $modinfo->get_instances_of('assign');
-            foreach ($figures['queue'] as $entry) {
-                $cm = $instances[$entry['assignid']] ?? null;
-                if (!$cm || !$cm->uservisible || !has_capability('mod/assign:grade', \context_module::instance($cm->id), $userid)) {
-                    continue;
-                }
+            $entries = array_filter(
+                array_column($figures['queue'], null, 'assignid'),
+                static fn(array $entry): bool => isset($instances[$entry['assignid']]) &&
+                    $instances[$entry['assignid']]->uservisible &&
+                    has_capability('mod/assign:grade', $instances[$entry['assignid']]->context, $userid)
+            );
+            foreach (self::limit_to_groups($courseid, $userid, $entries, $instances) as $entry) {
+                $cm = $instances[$entry['assignid']];
                 $items[] = $entry + [
-                    'course' => format_string($modinfo->get_course()->fullname),
+                    'course' => format_string($modinfo->get_course()->fullname, true, ['escape' => false]),
                     'courseid' => $courseid,
-                    'activity' => $cm->get_formatted_name(),
+                    'activity' => $cm->get_formatted_name(['escape' => false]),
                     'url' => (new \moodle_url('/mod/assign/view.php', ['id' => $cm->id, 'action' => 'grader']))->out(false),
                     'overdue' => $entry['duedate'] && $entry['duedate'] < time(),
                 ];
@@ -328,7 +394,7 @@ final class teacher_data {
                 $courses[] = ['id' => $courseid, 'name' => format_string(
                     get_course($courseid)->fullname,
                     true,
-                    ['context' => $context]
+                    ['context' => $context, 'escape' => false]
                 ), 'inactive' => $count];
                 $inactive += $count;
             }

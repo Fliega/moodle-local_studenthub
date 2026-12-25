@@ -26,6 +26,13 @@
     --bs-gutter-y: var(--lsh-gap);
 }
 
+/* The columns are stacked here, and a wider gutter reaches over the edge of a phone. */
+@media (max-width: 991.98px) {
+    .lsh-hub .lsh-grid {
+        --bs-gutter-x: min(var(--lsh-gap), 1rem);
+    }
+}
+
 .lsh-hub .lsh-widget {
     /* stylelint-disable-next-line declaration-no-important */
     margin-bottom: var(--lsh-gap) !important;
@@ -73,6 +80,13 @@
 
 .lsh-hub .lsh-search .form-control {
     min-width: 0;
+}
+
+/* The shortcut hint after the field is hidden here, so the field closes the group itself. */
+@media (max-width: 767.98px) {
+    .lsh-hub .lsh-search #lsh-q {
+        border-radius: var(--bs-border-radius, 0.5rem);
+    }
 }
 
 @media (min-width: 768px) {
