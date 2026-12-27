@@ -317,6 +317,12 @@ final class services_test extends \advanced_testcase {
         $result = $this->call_service('local_studenthub_ask_ai', $args);
         $this->assertFalse($result['data']['success']);
         $this->assertSame(get_string('erroraiunavailable', 'local_studenthub'), $result['data']['text']);
+
+        // Administrators need the reason to repair it.
+        $this->setAdminUser();
+        \core_ai\manager::user_policy_accepted((int)get_admin()->id, \context_system::instance()->id);
+        $result = $this->call_service('local_studenthub_ask_ai', ['view' => 'admin', 'query' => 'advanced']);
+        $this->assertStringContainsString('Failed to connect to ai.internal.example', $result['data']['text']);
     }
 
     /**

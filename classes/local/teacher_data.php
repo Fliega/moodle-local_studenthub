@@ -164,10 +164,10 @@ final class teacher_data {
     }
 
     /**
-     * Ids of the students who are inactive in at least one of the courses.
+     * Ids of the inactive students of several courses, with one query for all of them.
      *
      * @param int[] $courseids
-     * @return int[]
+     * @return array[] User ids by course id
      */
     private static function inactive_ids(array $courseids): array {
         global $DB;
@@ -177,10 +177,16 @@ final class teacher_data {
         [$cinsql, $cparams] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'c');
         [$rinsql, $rparams] = $DB->get_in_or_equal(self::learner_roles() ?: [0], SQL_PARAMS_NAMED, 'r');
         [$sql, $params] = self::inactive_sql();
-        return $DB->get_fieldset_sql(
-            "SELECT DISTINCT ra.userid $sql AND ctx.instanceid $cinsql AND ra.roleid $rinsql",
+        $rows = $DB->get_recordset_sql(
+            "SELECT DISTINCT ctx.instanceid AS courseid, ra.userid $sql AND ctx.instanceid $cinsql AND ra.roleid $rinsql",
             $params + $cparams + $rparams
         );
+        $ids = [];
+        foreach ($rows as $row) {
+            $ids[(int)$row->courseid][] = (int)$row->userid;
+        }
+        $rows->close();
+        return $ids;
     }
 
     /**
@@ -451,32 +457,26 @@ final class teacher_data {
                 'value' => $sums[$dimension] ? (int)round(array_sum($sums[$dimension]) / count($sums[$dimension])) : null];
         }
         $courses = [];
-        // Somebody who is inactive in three courses is one student.
+        // Somebody who is inactive in three courses is one student. Total and courses come from the same lists.
         $people = [];
-        $whole = [];
-        foreach (self::course_figures($courseids) as $courseid => $figures) {
+        foreach (self::inactive_ids($courseids) as $courseid => $students) {
             $context = \context_course::instance($courseid);
-            if (!$figures['inactive'] || !has_all_capabilities(self::MESSAGE_CAPABILITIES, $context, $userid)) {
+            if (!has_all_capabilities(self::MESSAGE_CAPABILITIES, $context, $userid)) {
                 continue;
             }
-            // The cached figure covers the whole course, so a teacher limited to groups needs a count of their own.
             $groupids = self::group_limit($courseid, $userid);
-            $students = $groupids === null ? []
-                : array_keys(self::inactive_students($courseid, config::int('inactivedays'), $groupids));
-            $count = $groupids === null ? $figures['inactive'] : count($students);
-            if ($count) {
+            if ($groupids !== null) {
+                $students = array_keys(self::inactive_students($courseid, config::int('inactivedays'), $groupids));
+            }
+            if ($students) {
                 $courses[] = ['id' => $courseid, 'name' => format_string(
                     get_course($courseid)->fullname,
                     true,
                     ['context' => $context, 'escape' => false]
-                ), 'inactive' => $count];
+                ), 'inactive' => count($students)];
                 $people += array_fill_keys($students, true);
-                if ($groupids === null) {
-                    $whole[] = $courseid;
-                }
             }
         }
-        $people += array_fill_keys(self::inactive_ids($whole), true);
         return ['dimensions' => $dimensions, 'inactive' => count($people), 'courses' => $courses, 'pending' => $pending];
     }
 

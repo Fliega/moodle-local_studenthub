@@ -27,7 +27,7 @@ import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {add as addToast} from 'core/toast';
 import {getString} from 'core/str';
-import {state, call, saveLayout, loadWidget} from 'local_studenthub/api';
+import {state, call, saveLayout, saveFailed, loadWidget} from 'local_studenthub/api';
 import * as Customize from 'local_studenthub/customize';
 import * as Search from 'local_studenthub/search';
 
@@ -93,7 +93,7 @@ const courseViews = (scope) => {
         grid.querySelectorAll('[data-view]').forEach((pane) => {
             pane.hidden = pane.dataset.view !== value;
         });
-        saveLayout({courseview: value}).catch(Notification.exception);
+        saveLayout({courseview: value}).catch(saveFailed);
     });
 };
 
@@ -119,6 +119,17 @@ const outreach = (scope) => {
             form.elements.message.focus();
         }
     });
+    let unsent = false;
+    form.elements.message.addEventListener('input', () => {
+        unsent = true;
+    });
+    // Also asked when Moodle opens the login page, because the session has ended.
+    window.addEventListener('beforeunload', (e) => {
+        if (unsent && document.body.contains(form)) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
     form.addEventListener('submit', (e) => {
         e.preventDefault();
         const button = form.querySelector('[type="submit"]');
@@ -128,6 +139,7 @@ const outreach = (scope) => {
             message: form.elements.message.value})
             .then(({sent}) => getString('messagessent', 'local_studenthub', sent))
             .then((text) => {
+                unsent = false;
                 addToast(text);
                 form.hidden = true;
                 toggle.setAttribute('aria-expanded', 'false');
@@ -194,19 +206,17 @@ const shortcuts = () => {
             form.elements.label.focus();
         }
     });
-    // The list is sent as a whole, so the next change waits for the answer to the last one.
-    let saving = false;
-    const save = (list) => {
-        saving = true;
-        return saveLayout({shortcuts: list}).finally(() => {
-            saving = false;
+    // The list is sent as a whole, so the buttons are locked until the last change is answered.
+    const lock = (locked) => root.querySelectorAll('[data-action="unpin"], [data-region="pinform"] [type="submit"]')
+        .forEach((button) => {
+            button.disabled = locked;
         });
+    const save = (list) => {
+        lock(true);
+        return saveLayout({shortcuts: list}).finally(() => lock(false));
     };
     form.addEventListener('submit', (e) => {
         e.preventDefault();
-        if (saving) {
-            return;
-        }
         const shortcutsnew = state.layout.shortcuts.concat([{label: form.elements.label.value.trim(),
             url: form.elements.url.value.trim()}]);
         save(shortcutsnew)
@@ -218,11 +228,11 @@ const shortcuts = () => {
                 return getString('shortcutpinned', 'local_studenthub');
             })
             .then((text) => addToast(text))
-            .catch(Notification.exception);
+            .catch(saveFailed);
     });
     root.querySelector('[data-region="shortcuts"]').addEventListener('click', (e) => {
         const button = e.target.closest('[data-action="unpin"]');
-        if (!button || saving) {
+        if (!button) {
             return;
         }
         const index = parseInt(button.dataset.index, 10);
@@ -233,7 +243,7 @@ const shortcuts = () => {
                 return getString('shortcutremoved', 'local_studenthub');
             })
             .then((text) => addToast(text))
-            .catch(Notification.exception);
+            .catch(saveFailed);
     });
 };
 

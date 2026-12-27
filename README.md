@@ -96,12 +96,12 @@ Figures of version 1.0.4 on Moodle 5.3:
 
 | What | How much |
 | --- | --- |
-| Unit tests | 33 tests with 194 checks, on PostgreSQL and MariaDB |
+| Unit tests | 34 tests with 206 checks, on PostgreSQL and MariaDB |
 | Browser tests | 7 scenarios with 70 steps in Chrome, with accessibility checks |
 | Trial with realistic data | 300 students in 22 courses each: progress and open submissions compared with the figures of Moodle, no difference |
 | Speed | 0.2 to 0.3 seconds for the page in each role |
 | Messages | 102 inactive students reached in 5.6 seconds, each once, also when the button is pressed twice |
-| Slow connection | Answers delayed by up to seven seconds: last change stored, no old search results |
+| Slow connection | Answers delayed by up to seven seconds: last change stored, no old search results. One request without an answer: message after 20 seconds, later changes stored |
 
 Global search with Solr or another search server, commercial AI providers, conferencing activities other than
 BigBlueButton and browsers other than Chrome were not tried. The figures do not replace a trial on your own site. The

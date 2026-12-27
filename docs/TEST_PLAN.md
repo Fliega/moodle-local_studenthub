@@ -71,7 +71,8 @@ About 15 minutes.
 ## Students
 
 - [ ] TP-15 **Progress.** The percentage of `HUB01` equals the one on *My courses*. (`test_student_data`)
-- [ ] TP-16 **Hidden and restricted.** "Reading 10" is never offered, "Reading 9" to group A only.
+- [ ] TP-16 **Hidden and restricted.** "Reading 10" is never offered, "Reading 9" to group A only. Hide the activity that the
+  hub of `hub_s8` offers next, as a teacher: after a reload it is gone at once. (`test_hidden_activity_is_not_shown_from_cache`)
 - [ ] TP-17 **After an activity.** Mark the reading as done and go back to the hub: the next one is offered.
 - [ ] TP-18 **Order.** Open `HUB07`, then the hub: the course comes first.
 - [ ] TP-19 **More courses.** The link below the cards says that there are 22 courses.
@@ -129,7 +130,8 @@ About 15 minutes.
 - [ ] TP-53 **Global search.** The same with global search switched on.
 - [ ] TP-55 **AI.** The policy of the site is asked for once, then an answer with [1], [2] stands above the results.
 - [ ] TP-56 **Declined.** Results without an answer.
-- [ ] TP-57 **Provider off.** The results are there, with a message instead of the answer.
+- [ ] TP-57 **Provider off.** The results are there, with a message instead of the answer. Only an administrator also sees
+  the reason. (`test_ask_ai_needs_policy`)
 
 ## Refused access
 
@@ -149,6 +151,10 @@ About 15 minutes.
 - [ ] TP-76 **Quick moves.** With slow answers press an arrow in the drawer three times. After a reload the widget is where it
   was last.
 - [ ] TP-72 **Ended session.** Log out in a second tab, then move a widget: the login page or a message, no endless wait.
+- [ ] TP-77 **No answer.** Let the first request that saves the layout hang and pin a shortcut meanwhile. The button is
+  locked, after 20 seconds a message appears, and the shortcut is stored.
+- [ ] TP-78 **Typed message.** Type into the message to inactive students, log out in a second tab and select *Send*: the
+  browser asks before it opens the login page. Without typing, or after sending, it does not ask.
 - [ ] TP-73 **Two tabs.** Change the order in both: the last change counts, and no widget is lost or doubled.
 - [ ] TP-74 **Deleted course.** Delete `HUB24` while its figures wait for the task: the task ends without an error.
 - [ ] TP-75 **Tasks alone.** Run both tasks from the command line, each in its own process.
@@ -183,7 +189,7 @@ Figures of version 1.0.4 on Moodle 5.3 with PostgreSQL, one laptop, December 202
 
 ## Tracing a bug
 
-- Old figures: student data is kept for up to 15 minutes, course figures for five, the chart and the key figures until the
+- Old figures: student data is kept for up to 15 minutes unless something in one of the courses changes, course figures for five, the chart and the key figures until the
   next run of the task. *Purge all caches* shows whether the cache is the cause.
 - Missing figures for administrators or an empty chart: *Site administration > Plugins > Local plugins > StudentHub >
   Status and rollout* names what is missing; then look at *Tasks > Task logs* for `aggregate_analytics`.

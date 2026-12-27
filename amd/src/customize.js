@@ -30,7 +30,7 @@ import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {add as addToast} from 'core/toast';
 import {getString} from 'core/str';
-import {call, saveLayout, loadWidget} from 'local_studenthub/api';
+import {call, saveLayout, saveFailed, loadWidget} from 'local_studenthub/api';
 
 /** @type {Object|null} Hub state. */
 let state = null;
@@ -102,7 +102,7 @@ const saveOrder = () => {
     const pending = new Pending('local_studenthub/customize');
     return saveLayout({main: order('main'), side: order('side'), hidden: hidden()})
         .then(() => saved())
-        .catch(Notification.exception)
+        .catch(saveFailed)
         .finally(() => pending.resolve());
 };
 
@@ -278,7 +278,7 @@ export const init = (hubstate) => {
             const density = e.target.value;
             state.root.classList.remove('lsh-density-airy', 'lsh-density-compact');
             state.root.classList.add('lsh-density-' + density);
-            saveLayout({density}).then(() => saved()).catch(Notification.exception);
+            saveLayout({density}).then(() => saved()).catch(saveFailed);
         }
     });
     box.querySelector('[data-action="reset"]').addEventListener('click', () => {

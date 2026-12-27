@@ -105,6 +105,47 @@ final class data_test extends \advanced_testcase {
     }
 
     /**
+     * What a teacher hides or restricts disappears at the next visit, although the data of a student is cached.
+     */
+    public function test_hidden_activity_is_not_shown_from_cache(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $student, , $pages] = $this->setup_course();
+        $userid = (int)$student->id;
+        $next = fn(): string => student_data::get($userid)['courses'][0]['next'];
+        $cache = \cache::make('local_studenthub', 'student_dashboard');
+        $this->assertSame('Kapitel 2', $next());
+
+        // Without a change to the course, the stored data is used.
+        $cache->set($userid, ['streak' => 99] + $cache->get($userid));
+        $this->assertSame(99, student_data::get($userid)['streak']);
+
+        // A hidden activity.
+        set_coursemodule_visible($pages[1]->cmid, 0);
+        $this->assertSame('Kapitel 3', $next());
+        $this->assertSame('Kapitel 3', student_data::get($userid)['resume']['next']);
+
+        // An activity for a group that the student leaves.
+        $group = $this->getDataGenerator()->create_group(['courseid' => $course->id]);
+        groups_add_member($group, $student);
+        $restriction = \core_availability\tree::get_root_json([\availability_group\condition::get_json($group->id)]);
+        $DB->set_field('course_modules', 'availability', json_encode($restriction), ['id' => $pages[2]->cmid]);
+        rebuild_course_cache((int)$course->id, true);
+        $this->assertSame('Kapitel 3', $next());
+        $cache->set($userid, ['streak' => 99] + $cache->get($userid));
+        $this->assertSame(99, student_data::get($userid)['streak']);
+        groups_remove_member($group, $student);
+        // As in the next request.
+        get_fast_modinfo(0, 0, true);
+        $this->assertSame('Laborbericht 2', $next());
+
+        // A hidden course.
+        course_change_visibility((int)$course->id, false);
+        $this->assertSame([], student_data::get($userid)['courses']);
+        $this->assertNull(student_data::get($userid)['resume']);
+    }
+
+    /**
      * The grading queue counts the submission and empties when it is graded.
      */
     public function test_grading_queue(): void {
@@ -226,6 +267,15 @@ final class data_test extends \advanced_testcase {
         $data = teacher_data::engagement((int)$teacher->id);
         $this->assertSame([1, 1, 1], array_column($data['courses'], 'inactive'));
         $this->assertSame(1, $data['inactive']);
+
+        // A student who comes back disappears from the total and from the course at the same moment.
+        $this->getDataGenerator()->create_user_course_lastaccess($student, $course, time());
+        $gen->enrol_user($other->id, $data['courses'][0]['id'], 'student');
+        $data = teacher_data::engagement((int)$teacher->id);
+        $counts = array_column($data['courses'], 'inactive');
+        sort($counts);
+        $this->assertSame([1, 2], $counts);
+        $this->assertSame(2, $data['inactive']);
     }
 
     /**

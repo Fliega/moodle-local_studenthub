@@ -265,6 +265,7 @@ $string['rolloutconfirm'] = 'Replace every personal layout of the {$a} view with
 $string['rolloutnow'] = 'Roll out';
 $string['rollouts'] = 'Rollouts so far';
 $string['savedtoprofile'] = 'Saved to profile';
+$string['savefailed'] = 'The server did not answer, so the change may not have been saved. Please try again.';
 $string['searching'] = 'Searching…';
 $string['searchplaceholder_admin'] = 'Search users, courses, cohorts and settings';
 $string['searchplaceholder_student'] = 'Search my courses, activities, deadlines and forums';

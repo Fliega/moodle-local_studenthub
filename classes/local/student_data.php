@@ -44,11 +44,47 @@ final class student_data {
     public static function get(int $userid): array {
         $cache = \cache::make('local_studenthub', 'student_dashboard');
         $data = $cache->get($userid);
-        if (!is_array($data)) {
+        if (!is_array($data) || !self::is_current($data, $userid)) {
             $data = self::build($userid);
             $cache->set($userid, $data);
         }
         return $data;
+    }
+
+    /**
+     * Whether cached data still fits the courses, so that nothing is shown that was hidden or restricted meanwhile.
+     *
+     * @param array $data Result of build()
+     * @param int $userid
+     * @return bool
+     */
+    private static function is_current(array $data, int $userid): bool {
+        $versions = $data['versions'] ?? [];
+        if ($versions != self::versions(array_keys($versions))) {
+            return false;
+        }
+        foreach ($data['restricted'] ?? [] as $courseid => $cmid) {
+            $cm = get_fast_modinfo($courseid, $userid)->get_cms()[$cmid] ?? null;
+            if (!$cm || !$cm->uservisible) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Visibility and revision of courses. Moodle raises the revision whenever an activity or a section changes.
+     *
+     * @param int[] $courseids
+     * @return string[] By course id
+     */
+    private static function versions(array $courseids): array {
+        global $DB;
+        if (!$courseids) {
+            return [];
+        }
+        $courses = $DB->get_records_list('course', 'id', $courseids, '', 'id, visible, cacherev');
+        return array_map(static fn($course) => $course->visible . '/' . $course->cacherev, $courses);
     }
 
     /**
@@ -79,6 +115,9 @@ final class student_data {
         usort($courseids, static fn($a, $b) => ((int)($lastaccess[$b] ?? 0)) <=> ((int)($lastaccess[$a] ?? 0)));
         $courseids = array_slice($courseids, 0, self::MAX_COURSES);
 
+        // Read before the activities: a change in between leads to a new calculation at the next visit.
+        $result['versions'] = self::versions($courseids);
+        $result['restricted'] = [];
         [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
         $states = $DB->get_records_sql_menu(
             "SELECT cmc.coursemoduleid, cmc.completionstate
@@ -118,6 +157,11 @@ final class student_data {
                 } else if ($next === null) {
                     $next = $cm;
                 }
+            }
+            // Dates and groups can close an activity without a change to the course.
+            $section = $next ? $next->get_section_info() : null;
+            if ($next && ($next->availability || $section->availability || $section->component)) {
+                $result['restricted'][$courseid] = (int)$next->id;
             }
             $percent = $total ? (int)round(100 * $done / $total) : null;
             $category = \core_course_category::get((int)$course->category, IGNORE_MISSING, true);

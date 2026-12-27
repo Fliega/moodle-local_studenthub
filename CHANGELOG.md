@@ -16,10 +16,15 @@
 - Search, messages to inactive students and shortcuts accept texts such as "p<0.05". Before, they ended with "Invalid
   parameter value detected".
 - Inactive students: the total counts each student once. Before, somebody without a visit in three courses counted three
-  times.
+  times. The total and the numbers of the courses are counted at the same moment.
+- Students no longer see an activity or a course that was hidden or restricted a moment ago. Before, its name and link
+  could stay on the hub for up to 15 minutes.
+- Messages to inactive students: when the session has ended, the browser asks before the typed text is lost.
 - Slow connections: when widgets are moved or shortcuts removed in quick succession, the last change is stored. Before, an
   earlier one could win. A late answer to an earlier search no longer replaces the results of a later one. When the AI answer
-  fails, the search results are still shown, with a plain message instead of the technical one of the provider.
+  fails, the search results are still shown, with a plain message. Administrators also see the reason given by the provider.
+- When the server does not answer within 20 seconds, a message says that a change to the layout may not have been saved, and
+  later changes go on.
 - Dark mode: the numbers of finished courses in the pathway are readable. In narrow windows the drawer is no longer cut off
   by the scrollbar.
 
