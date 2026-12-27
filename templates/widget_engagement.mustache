@@ -28,7 +28,7 @@
         "hasradar": true, "pending": false, "cx": 120, "cy": 100, "charttitle": "Engagement of your students",
         "rings": [{"points": "120,34 183,80 159,153 81,153 57,80"}], "spokes": [], "dots": [],
         "labels": [{"x": 120, "y": 23, "anchor": "middle", "text": "Completion", "full": "Completion", "value": 78}],
-        "polygon": "120,45 170,84 150,140 95,135 70,85",
+        "polygon": "120,45 170,84 150,140 95,135 70,85", "wholecourse": true,
         "hasinactive": true, "inactive": 3, "inactivelabel": "3 students inactive for more than 7 days", "days": 7,
         "courses": [{"id": 4, "name": "Ethics in Autonomous Systems", "inactive": 3}],
         "defaultmessage": "Hello, we have not seen you in the course for a while."
@@ -39,6 +39,7 @@
         <h2 class="h5 card-title mb-3">{{#str}} widget_engagement, local_studenthub {{/str}}</h2>
         {{#pending}}<p class="text-body-secondary small">{{#str}} figurespending, local_studenthub {{/str}}</p>{{/pending}}
         {{#hasradar}}{{> local_studenthub/radar }}{{/hasradar}}
+        {{#wholecourse}}<p class="text-body-secondary small mt-2 mb-0">{{#str}} engagementwholecourse, local_studenthub {{/str}}</p>{{/wholecourse}}
         {{#hasinactive}}
         <div class="alert alert-warning mt-3 mb-0 py-2">
             <div class="fw-semibold">{{inactivelabel}}</div>

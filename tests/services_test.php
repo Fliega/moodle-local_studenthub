@@ -127,6 +127,8 @@ final class services_test extends \advanced_testcase {
 
         $this->setUser($assistant);
         $this->assertSame(1, local\teacher_data::engagement((int)$assistant->id)['inactive']);
+        // The chart covers the whole course, and the widget says so.
+        $this->assertTrue(local\teacher_data::engagement((int)$assistant->id)['limited']);
         $sink = $this->redirectMessages();
         $result = $this->call_service('local_studenthub_message_inactive', ['courseid' => $course->id, 'message' => 'Hallo']);
         $this->assertFalse($result['error'], json_encode($result));
@@ -143,6 +145,7 @@ final class services_test extends \advanced_testcase {
         // Teachers with access to all groups reach everybody.
         $this->setUser($teacher);
         $this->assertSame(2, local\teacher_data::engagement((int)$teacher->id)['inactive']);
+        $this->assertFalse(local\teacher_data::engagement((int)$teacher->id)['limited']);
         $result = $this->call_service('local_studenthub_message_inactive', ['courseid' => $course->id, 'message' => 'Hallo']);
         $this->assertSame(2, $result['data']['sent']);
     }

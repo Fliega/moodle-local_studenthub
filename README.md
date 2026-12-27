@@ -96,7 +96,7 @@ Figures of version 1.0.4 on Moodle 5.3:
 
 | What | How much |
 | --- | --- |
-| Unit tests | 34 tests with 208 checks, on PostgreSQL and MariaDB |
+| Unit tests | 34 tests with 210 checks, on PostgreSQL and MariaDB |
 | Browser tests | 7 scenarios with 70 steps in Chrome, with accessibility checks |
 | Trial with realistic data | 300 students in 22 courses each: progress and open submissions compared with the figures of Moodle, no difference |
 | Speed | 0.2 to 0.3 seconds for the page in each role |
@@ -183,6 +183,7 @@ after the page. [Design notes](docs/DESIGN.md) lists the source and the cache of
 - The plugin stores one layout per view and the last view of each user as user preferences. The Privacy API exports them.
 - Cached figures per user, course and site are kept for minutes to hours.
 - In courses with separate groups, messages and the number of inactive students are limited to the teacher's own groups.
+  The engagement chart shows percentages of all students, without names, and says so below the chart.
 - When AI answers are enabled, the question and the titles of the user's results are sent to the AI provider configured
   in Moodle. Results that are people or cohorts, and excerpts of content, are not sent. Users have to accept the AI
   policy of the site first.

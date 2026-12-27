@@ -94,6 +94,8 @@ About 15 minutes.
 - [ ] TP-32 **New version.** A student changes a graded report: it waits again.
 - [ ] TP-33 **Separate groups.** `hub_tutor` sees only group A in `HUB02`, `hub_nogroup` nothing.
   (`test_grading_queue_separate_groups`)
+- [ ] TP-54 **Chart and groups.** Below the chart, `hub_tutor` reads that it covers all students. `hub_teacher` has no such
+  sentence. (`test_message_inactive_separate_groups`)
 - [ ] TP-34 **In time.** Change the date of Report 1 for one group and run the task: "On time" in the chart follows. A
   report handed in within an extension is in time. (`test_ontime_with_exceptions`)
 - [ ] TP-35 **Message.** A text with "p<0.05" & an umlaut arrives as typed. (`test_less_than_sign`)

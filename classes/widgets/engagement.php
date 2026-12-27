@@ -73,6 +73,7 @@ class engagement extends base {
             'axes' => $axes,
             'charttitle' => get_string('engagementchart', 'local_studenthub'),
             'pending' => $data['pending'] && !$axes,
+            'wholecourse' => $data['limited'] && $axes,
             'inactive' => $data['inactive'],
             'hasinactive' => $data['inactive'] > 0,
             'inactivelabel' => get_string('inactivestudents', 'local_studenthub', ['count' => $data['inactive'], 'days' => $days]),

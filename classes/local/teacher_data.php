@@ -427,7 +427,8 @@ final class teacher_data {
      * Engagement of the user's courses from the cache, averaged; courses not yet calculated are queued.
      *
      * @param int $userid
-     * @return array{dimensions: array, inactive: int, courses: array[], pending: bool}
+     * @return array{dimensions: array, inactive: int, courses: array[], pending: bool, limited: bool} Limited: the user sees
+     *     only groups in one of the courses, but the dimensions cover all students.
      */
     public static function engagement(int $userid): array {
         $courseids = self::courses($userid);
@@ -482,7 +483,12 @@ final class teacher_data {
                 $people += array_fill_keys($students, true);
             }
         }
-        return ['dimensions' => $dimensions, 'inactive' => count($people), 'courses' => $courses, 'pending' => $pending];
+        $limited = false;
+        foreach ($courseids as $courseid) {
+            $limited = $limited || self::group_limit($courseid, $userid) !== null;
+        }
+        return ['dimensions' => $dimensions, 'inactive' => count($people), 'courses' => $courses, 'pending' => $pending,
+            'limited' => $limited];
     }
 
     /**

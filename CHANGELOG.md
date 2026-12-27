@@ -26,6 +26,8 @@
 - When the server does not answer within 20 seconds, a message says that a change to the layout may not have been saved, and
   later changes go on.
 - The list of courses with inactive students has a fixed order, the course used last first.
+- Engagement chart: teachers who are limited to their groups read below the chart that it covers all students of the course.
+  Nothing said so before.
 - Dark mode: the numbers of finished courses in the pathway are readable. In narrow windows the drawer is no longer cut off
   by the scrollbar.
 

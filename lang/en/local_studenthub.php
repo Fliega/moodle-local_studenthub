@@ -134,6 +134,7 @@ $string['duesoon'] = 'Due soon';
 $string['enabled'] = 'Enable the hub';
 $string['enabled_help'] = 'When off, the hub page shows a notice, the navigation entry disappears and no hub figures are calculated.';
 $string['engagementchart'] = 'Engagement of your students';
+$string['engagementwholecourse'] = 'In courses with separate groups, the chart covers all students, not only those of your groups.';
 $string['erroraipolicy'] = 'Accept the AI usage policy to get AI answers.';
 $string['erroraiunavailable'] = 'AI answers are not available.';
 $string['errorlockedoff'] = 'A locked widget cannot be switched off.';
