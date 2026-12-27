@@ -50,7 +50,7 @@ class message_inactive extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'courseid' => new external_value(PARAM_INT, 'Course id'),
-            'message' => new external_value(PARAM_TEXT, 'Plain text message'),
+            'message' => new external_value(PARAM_RAW, 'Plain text message'),
         ]);
     }
 
@@ -72,7 +72,7 @@ class message_inactive extends external_api {
         if (empty($CFG->messaging)) {
             throw new \moodle_exception('disabled', 'message');
         }
-        $text = trim($params['message']);
+        $text = trim(fix_utf8($params['message']));
         if ($text === '' || \core_text::strlen($text) > 4000) {
             throw new \invalid_parameter_exception('The message must have 1 to 4000 characters');
         }

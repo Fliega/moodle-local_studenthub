@@ -31,7 +31,12 @@
 function xmldb_local_studenthub_uninstall() {
     global $DB, $CFG;
     $DB->delete_records_select('user_preferences', $DB->sql_like('name', ':name'), ['name' => 'local_studenthub\_%']);
-    $DB->delete_records('user_preferences', ['name' => 'user_home_page_preference', 'value' => '/local/studenthub/index.php']);
+    // The values of preferences are long texts in newer versions of Moodle.
+    $DB->delete_records_select(
+        'user_preferences',
+        'name = :name AND ' . $DB->sql_compare_text('value') . ' = ' . $DB->sql_compare_text(':value'),
+        ['name' => 'user_home_page_preference', 'value' => '/local/studenthub/index.php']
+    );
     if (($CFG->defaulthomepage ?? '') === '/local/studenthub/index.php') {
         set_config('defaulthomepage', HOMEPAGE_MY);
     }

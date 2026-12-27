@@ -108,6 +108,7 @@ export const init = async(state) => {
         panel.replaceChildren();
     };
 
+    let last = 0;
     form.addEventListener('submit', async(e) => {
         e.preventDefault();
         const query = field.value.trim();
@@ -125,14 +126,21 @@ export const init = async(state) => {
             }
             form.elements.ai.checked = ai;
         }
+        // A slow answer to an earlier search must not replace the results of a later one.
+        const current = ++last;
         const pending = new Pending('local_studenthub/search');
         panel.hidden = false;
         panel.replaceChildren(el('div', 'card-body small text-body-secondary', searching));
         const requests = [call('local_studenthub_search', {view: state.view, query})];
         if (ai) {
-            requests.push(call('local_studenthub_ask_ai', {view: state.view, query}));
+            // The results are worth showing without an answer, too.
+            requests.push(call('local_studenthub_ask_ai', {view: state.view, query})
+                .catch((error) => ({success: false, text: error.message})));
         }
         Promise.all(requests).then(([found, answer]) => {
+            if (current !== last) {
+                return;
+            }
             const body = el('div', 'card-body');
             const head = el('div', 'd-flex align-items-center mb-2');
             head.append(el('h2', 'h6 mb-0 me-auto', resultsfor.replace('{$a}', query)));
@@ -165,7 +173,9 @@ export const init = async(state) => {
             panel.replaceChildren(body);
             return;
         }).catch((error) => {
-            hide();
+            if (current === last) {
+                hide();
+            }
             Notification.exception(error);
         }).finally(() => pending.resolve());
     });

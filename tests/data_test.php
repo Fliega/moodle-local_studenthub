@@ -205,6 +205,30 @@ final class data_test extends \advanced_testcase {
     }
 
     /**
+     * A student who is inactive in several courses is counted once.
+     */
+    public function test_inactive_students_counted_once(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $teacher = $gen->create_user();
+        $student = $gen->create_user();
+        $other = $gen->create_user();
+        for ($i = 0; $i < 3; $i++) {
+            $course = $gen->create_course($i === 2 ? ['groupmode' => SEPARATEGROUPS] : []);
+            $gen->enrol_user($teacher->id, $course->id, $i === 2 ? 'teacher' : 'editingteacher');
+            $gen->enrol_user($student->id, $course->id, 'student');
+        }
+        $gen->enrol_user($other->id, $course->id, 'student');
+        $group = $gen->create_group(['courseid' => $course->id]);
+        groups_add_member($group, $teacher);
+        groups_add_member($group, $student);
+        $this->setUser($teacher);
+        $data = teacher_data::engagement((int)$teacher->id);
+        $this->assertSame([1, 1, 1], array_column($data['courses'], 'inactive'));
+        $this->assertSame(1, $data['inactive']);
+    }
+
+    /**
      * Site KPIs come only from the task; a page queues the calculation.
      */
     public function test_admin_kpis(): void {
@@ -248,5 +272,142 @@ final class data_test extends \advanced_testcase {
         $this->setUser($student);
         $result = $this->call_service('local_studenthub_load_widget', ['view' => 'teacher', 'name' => 'grading_queue']);
         $this->assertTrue($result['error'], 'A student cannot load Teacher widgets.');
+    }
+
+    /**
+     * Submissions are in time by the date of the student: an extension or an exception for the student or a group counts.
+     */
+    public function test_ontime_with_exceptions(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $now = time();
+        $assign = $gen->create_module('assign', ['course' => $course->id, 'assignsubmission_onlinetext_enabled' => 1,
+            'submissiondrafts' => 0, 'duedate' => $now - 3 * DAYSECS]);
+        $group = $gen->create_group(['courseid' => $course->id]);
+        $students = [];
+        foreach (['late', 'extension', 'own', 'group'] as $case) {
+            $students[$case] = $gen->create_and_enrol($course, 'student');
+            $this->setUser($students[$case]);
+            $gen->get_plugin_generator('mod_assign')->create_submission(['userid' => $students[$case]->id,
+                'cmid' => $assign->cmid, 'onlinetext' => 'Text']);
+        }
+        groups_add_member($group, $students['group']);
+        $this->assertSame(0, teacher_data::compute_engagement((int)$course->id)['ontime']);
+
+        $DB->insert_record('assign_user_flags', ['assignment' => $assign->id, 'userid' => $students['extension']->id,
+            'extensionduedate' => $now + DAYSECS]);
+        $DB->insert_record('assign_overrides', ['assignid' => $assign->id, 'userid' => $students['own']->id,
+            'duedate' => $now + DAYSECS]);
+        $DB->insert_record('assign_overrides', ['assignid' => $assign->id, 'groupid' => $group->id, 'sortorder' => 1,
+            'duedate' => $now + DAYSECS]);
+        $this->assertSame(75, teacher_data::compute_engagement((int)$course->id)['ontime']);
+
+        // Without a due date nobody is late.
+        $DB->set_field('assign', 'duedate', 0, ['id' => $assign->id]);
+        $this->assertSame(100, teacher_data::compute_engagement((int)$course->id)['ontime']);
+    }
+
+    /**
+     * Writes one line of the standard log.
+     *
+     * @param int $userid
+     * @param string $time Time with its zone.
+     * @param string $event
+     */
+    private function log_entry(int $userid, string $time, string $event = '\\core\\event\\course_viewed'): void {
+        global $DB;
+        $DB->insert_record('logstore_standard_log', ['eventname' => $event, 'component' => 'core', 'action' => 'viewed',
+            'target' => 'course', 'crud' => 'r', 'edulevel' => 0, 'contextid' => SYSCONTEXTID, 'contextlevel' => CONTEXT_SYSTEM,
+            'contextinstanceid' => 0, 'userid' => $userid, 'anonymous' => 0, 'timecreated' => strtotime($time)]);
+    }
+
+    /**
+     * The days of the streak are days on the clock of the learner, also across the change to summer time.
+     */
+    public function test_streak_and_clock_change(): void {
+        $this->resetAfterTest();
+        set_config('enabled_stores', 'logstore_standard', 'tool_log');
+        $user = $this->getDataGenerator()->create_user(['timezone' => 'Europe/Zurich']);
+        // Late in the evening, and the clock goes forward in the night to 29 March 2026.
+        $times = ['2026-03-26 23:30 +0100', '2026-03-27 23:30 +0100', '2026-03-28 12:00 +0100', '2026-03-29 12:00 +0200'];
+        foreach ($times as $time) {
+            $this->log_entry((int)$user->id, $time);
+        }
+        $this->assertSame(4, student_data::streak((int)$user->id, strtotime('2026-03-29 20:00 +0200')));
+        // The same moments in another part of the world: two of them fall on one day.
+        $far = $this->getDataGenerator()->create_user(['timezone' => 'Pacific/Auckland']);
+        foreach (['2026-06-10 13:00 +0000', '2026-06-11 11:00 +0000', '2026-06-11 13:00 +0000'] as $time) {
+            $this->log_entry((int)$far->id, $time);
+        }
+        $this->assertSame(2, student_data::streak((int)$far->id, strtotime('2026-06-11 20:00 +0000')));
+        // A day without activity ends it.
+        $this->assertSame(0, student_data::streak((int)$user->id, strtotime('2026-03-31 20:00 +0200')));
+    }
+
+    /**
+     * Logins count for the day in the time zone of the site.
+     */
+    public function test_daily_logins_time_zone(): void {
+        $this->resetAfterTest();
+        $this->setTimezone('Australia/Sydney', 'Australia/Sydney');
+        set_config('enabled_stores', 'logstore_standard', 'tool_log');
+        $user = $this->getDataGenerator()->create_user();
+        $this->log_entry((int)$user->id, '2026-06-10 08:00 +1000', '\\core\\event\\user_loggedin');
+        $data = admin_data::compute(strtotime('2026-06-10 09:00 +1000'));
+        $this->assertSame([0, 0, 0, 0, 0, 0, 1], array_column($data['days'], 'value'));
+        $this->assertSame('Wed', end($data['days'])['label']);
+    }
+
+    /**
+     * Completions of people who have left a course do not count for the completion rate.
+     */
+    public function test_completion_rate_without_former_students(): void {
+        global $CFG, $DB;
+        $this->resetAfterTest();
+        $CFG->enablecompletion = 1;
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $students = [];
+        for ($i = 0; $i < 4; $i++) {
+            $students[$i] = $gen->create_and_enrol($course, 'student');
+        }
+        foreach ([0, 1, 2] as $i) {
+            $DB->insert_record('course_completions', ['userid' => $students[$i]->id, 'course' => $course->id,
+                'timecompleted' => time()]);
+        }
+        $this->assertSame(75.0, admin_data::compute(time())['completion']);
+        $DB->set_field('user_enrolments', 'status', ENROL_USER_SUSPENDED, ['userid' => $students[0]->id]);
+        $DB->delete_records('user_enrolments', ['userid' => $students[1]->id]);
+        $this->assertSame(50.0, admin_data::compute(time())['completion']);
+    }
+
+    /**
+     * Texts with a "less than" sign are accepted and stay complete.
+     */
+    public function test_less_than_sign(): void {
+        $this->resetAfterTest();
+        [$course, $student, $teacher] = $this->setup_course();
+        $this->getDataGenerator()->create_module('page', ['course' => $course->id, 'name' => 'Why p<0.05 matters']);
+        $this->setUser($student);
+        $result = $this->call_service('local_studenthub_search', ['view' => 'student', 'query' => 'p<0.05']);
+        $this->assertFalse($result['error'], json_encode($result));
+        $this->assertCount(1, $result['data']['results']);
+        $result = $this->call_service('local_studenthub_save_layout', ['view' => 'student', 'shortcuts' => [
+            ['label' => 'Is p<0.05?', 'url' => '/my/courses.php'], ['label' => '<b>Bold</b>', 'url' => '/calendar/view.php'],
+        ]]);
+        $this->assertFalse($result['error'], json_encode($result));
+        $this->assertSame(['Is p< 0.05?', 'Bold'], array_column($result['data']['shortcuts'], 'label'));
+
+        $other = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $this->setUser($teacher);
+        $sink = $this->redirectMessages();
+        $result = $this->call_service('local_studenthub_message_inactive', ['courseid' => $course->id,
+            'message' => 'Read the chapter "p<0.05" & the tasks']);
+        $this->assertFalse($result['error'], json_encode($result));
+        $messages = array_values(array_filter($sink->get_messages(), static fn($m) => $m->useridto == $other->id));
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString('Read the chapter "p<0.05" & the tasks', $messages[0]->fullmessage);
     }
 }

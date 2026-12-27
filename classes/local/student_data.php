@@ -206,15 +206,24 @@ final class student_data {
         if (!in_array('logstore_standard', $enabled, true)) {
             return 0;
         }
-        $offset = (int)(new \DateTime('@' . $now))->setTimezone(\core_date::get_user_timezone_object($userid))->getOffset();
-        $days = $DB->get_fieldset_sql(
-            'SELECT DISTINCT FLOOR((timecreated + :offset) / 86400)
+        // The clock change in spring and autumn moves the start of a day, so each quarter of an hour is converted by itself.
+        $quarters = $DB->get_fieldset_sql(
+            'SELECT DISTINCT FLOOR(timecreated / 900)
                                          FROM {logstore_standard_log}
                                         WHERE userid = :userid AND timecreated > :since',
-            ['offset' => $offset, 'userid' => $userid, 'since' => $now - 60 * DAYSECS]
+            ['userid' => $userid, 'since' => $now - 60 * DAYSECS]
         );
-        $set = array_flip(array_map('intval', $days));
-        $day = intdiv($now + $offset, DAYSECS);
+        // A user id would be taken for a time zone.
+        $timezone = \core_date::get_user_timezone_object(\core_user::get_user($userid, 'id, timezone') ?: null);
+        $dayof = static fn(int $time): int => intdiv(
+            $time + $timezone->getOffset(new \DateTimeImmutable('@' . $time)),
+            DAYSECS
+        );
+        $set = [];
+        foreach ($quarters as $quarter) {
+            $set[$dayof((int)$quarter * 900)] = true;
+        }
+        $day = $dayof($now);
         // Today without activity yet does not break a streak that ran until yesterday.
         if (!isset($set[$day])) {
             $day--;

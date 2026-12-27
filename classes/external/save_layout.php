@@ -62,7 +62,7 @@ class save_layout extends external_api {
                 NULL_ALLOWED
             ),
             'shortcuts' => new external_multiple_structure(new external_single_structure([
-                'label' => new external_value(PARAM_TEXT, 'Label'),
+                'label' => new external_value(PARAM_RAW, 'Label'),
                 'url' => new external_value(PARAM_RAW, 'Path on this site, starting with /'),
             ]), 'Pinned shortcuts, null to keep', VALUE_DEFAULT, null, NULL_ALLOWED),
         ]);
@@ -137,7 +137,7 @@ class save_layout extends external_api {
             'density' => new external_value(PARAM_ALPHA, 'Density'),
             'courseview' => new external_value(PARAM_ALPHA, 'Course view'),
             'shortcuts' => new external_multiple_structure(new external_single_structure([
-                'label' => new external_value(PARAM_TEXT, 'Label'),
+                'label' => new external_value(PARAM_RAW, 'Label'),
                 'url' => new external_value(PARAM_RAW, 'Path'),
             ])),
             'personal' => new external_value(PARAM_BOOL, 'Whether a personal layout is stored'),

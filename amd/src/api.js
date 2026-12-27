@@ -43,17 +43,27 @@ export const state = {view: '', layout: null, root: null, enhance: null};
  */
 export const call = (methodname, args) => Promise.resolve(Ajax.call([{methodname, args}])[0]);
 
+/** @type {Promise} The last request to save the layout. */
+let lastsave = Promise.resolve();
+
 /**
  * Saves part of the layout and keeps the local copy in step.
+ *
+ * One request waits for the other. Sent at the same time, the older change could be stored last.
  *
  * @param {Object} changes Keys of local_studenthub_save_layout.
  * @returns {Promise<Object>} The stored layout.
  */
-export const saveLayout = (changes) => call('local_studenthub_save_layout', Object.assign({view: state.view}, changes))
-    .then((layout) => {
-        state.layout = Object.assign(state.layout, layout);
-        return layout;
-    });
+export const saveLayout = (changes) => {
+    const save = lastsave
+        .then(() => call('local_studenthub_save_layout', Object.assign({view: state.view}, changes)))
+        .then((layout) => {
+            state.layout = Object.assign(state.layout, layout);
+            return layout;
+        });
+    lastsave = save.catch(() => null);
+    return save;
+};
 
 /**
  * Loads a widget and renders its template into its slot.

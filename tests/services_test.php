@@ -305,6 +305,18 @@ final class services_test extends \advanced_testcase {
         $this->assertSame('Open [1].', $result['data']['text']);
         $this->assertCount(1, $prompts);
         $this->assertStringContainsString('Advanced Networking', $prompts[0]);
+
+        // Learners do not see technical messages of the provider.
+        $failure = $this->createStub(\core_ai\aiactions\responses\response_generate_text::class);
+        $failure->method('get_success')->willReturn(false);
+        $failure->method('get_errormessage')->willReturn('Failed to connect to ai.internal.example');
+        $broken = $this->createStub(\core_ai\manager::class);
+        $broken->method('is_action_available')->willReturn(true);
+        $broken->method('process_action')->willReturn($failure);
+        \core\di::set(\core_ai\manager::class, $broken);
+        $result = $this->call_service('local_studenthub_ask_ai', $args);
+        $this->assertFalse($result['data']['success']);
+        $this->assertSame(get_string('erroraiunavailable', 'local_studenthub'), $result['data']['text']);
     }
 
     /**

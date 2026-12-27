@@ -43,7 +43,7 @@ class ask_ai extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'view' => new external_value(PARAM_ALPHA, 'student, teacher or admin'),
-            'query' => new external_value(PARAM_TEXT, 'Question'),
+            'query' => new external_value(PARAM_RAW, 'Question'),
         ]);
     }
 
@@ -62,7 +62,7 @@ class ask_ai extends external_api {
         if (!ai_helper::available() || !in_array($params['view'], views::available(), true)) {
             throw new \moodle_exception('erroraiunavailable', 'local_studenthub');
         }
-        $question = \core_text::substr(trim($params['query']), 0, 300);
+        $question = \core_text::substr(trim(fix_utf8($params['query'])), 0, 300);
         $results = quick_finder::search($question, $params['view'])['results'];
         $answer = ai_helper::answer($question, $results);
         \local_studenthub\event\ai_answer_requested::fire($context->id, ['view' => $params['view'],
@@ -78,7 +78,7 @@ class ask_ai extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'success' => new external_value(PARAM_BOOL, 'Whether the provider answered'),
-            'text' => new external_value(PARAM_TEXT, 'Answer, or the error message'),
+            'text' => new external_value(PARAM_RAW, 'Answer, or the error message'),
         ]);
     }
 }

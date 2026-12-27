@@ -99,7 +99,8 @@ final class ai_helper {
         );
         $response = \core\di::get(\core_ai\manager::class)->process_action($action);
         if (!$response->get_success()) {
-            return ['success' => false, 'text' => (string)$response->get_errormessage()];
+            // The message of the provider can hold internal addresses. Moodle stores it with the action.
+            return ['success' => false, 'text' => get_string('erroraiunavailable', 'local_studenthub')];
         }
         return ['success' => true, 'text' => trim((string)($response->get_response_data()['generatedcontent'] ?? ''))];
     }

@@ -33,6 +33,9 @@ vendor/bin/phpunit --testsuite local_studenthub_testsuite
 php admin/tool/behat/cli/run.php --tags=@local_studenthub
 ```
 
+The [test plan](docs/TEST_PLAN.md) has the cases for a check by hand, a script for test data and a trial with realistic
+numbers. Add a case for a new function or a fixed fault.
+
 ## License
 
 Contributions are accepted under the GNU General Public License v3 or later, the license of this project.

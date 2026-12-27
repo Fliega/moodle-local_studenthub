@@ -43,7 +43,7 @@ class search extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'view' => new external_value(PARAM_ALPHA, 'student, teacher or admin'),
-            'query' => new external_value(PARAM_TEXT, 'Search text, at least two characters'),
+            'query' => new external_value(PARAM_RAW, 'Search text, at least two characters'),
         ]);
     }
 
@@ -62,7 +62,7 @@ class search extends external_api {
         if (!in_array($params['view'], views::available(), true)) {
             throw new \moodle_exception('errorview', 'local_studenthub');
         }
-        $found = quick_finder::search(\core_text::substr($params['query'], 0, 200), $params['view']);
+        $found = quick_finder::search(\core_text::substr(fix_utf8($params['query']), 0, 200), $params['view']);
         $results = array_map(static fn($r) => $r + ['icon' => $r['icon'] ?? ''], $found['results']);
         if ($found['engine'] !== 'none') {
             \local_studenthub\event\search_performed::fire($context->id, ['view' => $params['view'],
@@ -81,8 +81,8 @@ class search extends external_api {
             'results' => new external_multiple_structure(new external_single_structure([
                 'kind' => new external_value(PARAM_ALPHA, 'course, activity, discussion, event, content, user, cohort, setting'),
                 'kindlabel' => new external_value(PARAM_TEXT, 'Kind as shown'),
-                'title' => new external_value(PARAM_TEXT, 'Title'),
-                'detail' => new external_value(PARAM_TEXT, 'Detail line'),
+                'title' => new external_value(PARAM_RAW, 'Title'),
+                'detail' => new external_value(PARAM_RAW, 'Detail line'),
                 'url' => new external_value(PARAM_URL, 'Link'),
                 'icon' => new external_value(PARAM_URL, 'Icon URL or empty'),
             ])),

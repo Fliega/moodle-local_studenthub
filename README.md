@@ -84,11 +84,28 @@ The images are mockups with example data. They show the layout of the views.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested), MySQL |
-| Release | 1.0.3 (stable) |
+| Release | 1.0.4 (stable) |
 | Dependencies | None. Optional: global search, an AI provider, a conferencing activity |
 
 Progress figures need completion tracking, study streaks and daily logins need the standard log, and the figures for
 teachers and administrators need cron.
+
+## Quality
+
+Figures of version 1.0.4 on Moodle 5.3:
+
+| What | How much |
+| --- | --- |
+| Unit tests | 33 tests with 194 checks, on PostgreSQL and MariaDB |
+| Browser tests | 7 scenarios with 70 steps in Chrome, with accessibility checks |
+| Trial with realistic data | 300 students in 22 courses each: progress and open submissions compared with the figures of Moodle, no difference |
+| Speed | 0.2 to 0.3 seconds for the page in each role |
+| Messages | 102 inactive students reached in 5.6 seconds, each once, also when the button is pressed twice |
+| Slow connection | Answers delayed by up to seven seconds: last change stored, no old search results |
+
+Global search with Solr or another search server, commercial AI providers, conferencing activities other than
+BigBlueButton and browsers other than Chrome were not tried. The figures do not replace a trial on your own site. The
+[test plan](docs/TEST_PLAN.md) describes how to repeat the tests.
 
 ## Installation
 
@@ -176,6 +193,7 @@ after the page. [Design notes](docs/DESIGN.md) lists the source and the cache of
 
 - The grading queue contains assignment submissions. Quiz questions that need manual grading are not included.
 - The remaining time is an estimate based on the number of remaining activities, because Moodle stores no durations.
+- The timeline shows the same dates as the Timeline block of Moodle. Extensions of single assignments are not among them.
 - Live sessions come from calendar events of the configured activity types. External calendars are not queried.
 - The switch for the personal layout is in the header of the hub, not in the navigation bar of the theme.
 - The Moodle App is not supported.
@@ -190,6 +208,7 @@ after the page. [Design notes](docs/DESIGN.md) lists the source and the cache of
 ## Support and contributing
 
 - Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
+- Tests and test data: [test plan](docs/TEST_PLAN.md)
 - Security problems: [SECURITY.md](SECURITY.md)
 - Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Version history: [CHANGELOG.md](CHANGELOG.md)

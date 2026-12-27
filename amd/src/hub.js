@@ -194,11 +194,22 @@ const shortcuts = () => {
             form.elements.label.focus();
         }
     });
+    // The list is sent as a whole, so the next change waits for the answer to the last one.
+    let saving = false;
+    const save = (list) => {
+        saving = true;
+        return saveLayout({shortcuts: list}).finally(() => {
+            saving = false;
+        });
+    };
     form.addEventListener('submit', (e) => {
         e.preventDefault();
+        if (saving) {
+            return;
+        }
         const shortcutsnew = state.layout.shortcuts.concat([{label: form.elements.label.value.trim(),
             url: form.elements.url.value.trim()}]);
-        saveLayout({shortcuts: shortcutsnew})
+        save(shortcutsnew)
             .then(() => {
                 render();
                 form.reset();
@@ -211,12 +222,12 @@ const shortcuts = () => {
     });
     root.querySelector('[data-region="shortcuts"]').addEventListener('click', (e) => {
         const button = e.target.closest('[data-action="unpin"]');
-        if (!button) {
+        if (!button || saving) {
             return;
         }
         const index = parseInt(button.dataset.index, 10);
         const shortcutsnew = state.layout.shortcuts.filter((s, i) => i !== index);
-        saveLayout({shortcuts: shortcutsnew})
+        save(shortcutsnew)
             .then(() => {
                 render();
                 return getString('shortcutremoved', 'local_studenthub');
