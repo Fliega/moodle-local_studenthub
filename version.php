@@ -26,8 +26,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_studenthub';
-$plugin->version   = 2026122500;
-$plugin->release   = '1.0.3';
+$plugin->version   = 2026122700;
+$plugin->release   = '1.0.4';
 $plugin->requires  = 2025041400;
 $plugin->supported = [500, 503];
 $plugin->maturity  = MATURITY_STABLE;

@@ -127,6 +127,8 @@ final class services_test extends \advanced_testcase {
 
         $this->setUser($assistant);
         $this->assertSame(1, local\teacher_data::engagement((int)$assistant->id)['inactive']);
+        // The chart covers the whole course, and the widget says so.
+        $this->assertTrue(local\teacher_data::engagement((int)$assistant->id)['limited']);
         $sink = $this->redirectMessages();
         $result = $this->call_service('local_studenthub_message_inactive', ['courseid' => $course->id, 'message' => 'Hallo']);
         $this->assertFalse($result['error'], json_encode($result));
@@ -143,6 +145,7 @@ final class services_test extends \advanced_testcase {
         // Teachers with access to all groups reach everybody.
         $this->setUser($teacher);
         $this->assertSame(2, local\teacher_data::engagement((int)$teacher->id)['inactive']);
+        $this->assertFalse(local\teacher_data::engagement((int)$teacher->id)['limited']);
         $result = $this->call_service('local_studenthub_message_inactive', ['courseid' => $course->id, 'message' => 'Hallo']);
         $this->assertSame(2, $result['data']['sent']);
     }
@@ -305,6 +308,24 @@ final class services_test extends \advanced_testcase {
         $this->assertSame('Open [1].', $result['data']['text']);
         $this->assertCount(1, $prompts);
         $this->assertStringContainsString('Advanced Networking', $prompts[0]);
+
+        // Learners do not see technical messages of the provider.
+        $failure = $this->createStub(\core_ai\aiactions\responses\response_generate_text::class);
+        $failure->method('get_success')->willReturn(false);
+        $failure->method('get_errormessage')->willReturn('Failed to connect to ai.internal.example');
+        $broken = $this->createStub(\core_ai\manager::class);
+        $broken->method('is_action_available')->willReturn(true);
+        $broken->method('process_action')->willReturn($failure);
+        \core\di::set(\core_ai\manager::class, $broken);
+        $result = $this->call_service('local_studenthub_ask_ai', $args);
+        $this->assertFalse($result['data']['success']);
+        $this->assertSame(get_string('erroraiunavailable', 'local_studenthub'), $result['data']['text']);
+
+        // Administrators need the reason to repair it.
+        $this->setAdminUser();
+        \core_ai\manager::user_policy_accepted((int)get_admin()->id, \context_system::instance()->id);
+        $result = $this->call_service('local_studenthub_ask_ai', ['view' => 'admin', 'query' => 'advanced']);
+        $this->assertStringContainsString('Failed to connect to ai.internal.example', $result['data']['text']);
     }
 
     /**

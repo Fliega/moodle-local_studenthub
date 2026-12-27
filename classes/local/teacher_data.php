@@ -111,27 +111,12 @@ final class teacher_data {
                                                                WHERE ctx.contextlevel = :level AND ctx.instanceid = cm.course
                                                                      AND ra.userid = cmc.userid AND ra.roleid $rinsql $members)
                                          GROUP BY cm.course", ['level' => CONTEXT_COURSE] + $cparams + $rparams);
-        $since = time() - config::int('inactivedays') * DAYSECS;
+        [$inactivesql, $iparams] = self::inactive_sql();
         $inactive = $DB->get_records_sql_menu(
-            "SELECT ctx.instanceid, COUNT(DISTINCT ra.userid)
-                                                 FROM {role_assignments} ra
-                                                 JOIN {context} ctx ON ctx.id = ra.contextid AND ctx.contextlevel = :level
-                                                 JOIN {user} u ON u.id = ra.userid AND u.deleted = 0 AND u.suspended = 0
-                                            LEFT JOIN {user_lastaccess} ula ON ula.userid = ra.userid
-                                                      AND ula.courseid = ctx.instanceid
-                                                WHERE ctx.instanceid $cinsql AND ra.roleid $rinsql $members
-                                                      AND (ula.id IS NULL OR ula.timeaccess < :since)
-                                                      AND EXISTS (SELECT 1 FROM {user_enrolments} ue
-                                                                    JOIN {enrol} e ON e.id = ue.enrolid
-                                                                   WHERE e.courseid = ctx.instanceid AND ue.userid = ra.userid
-                                                                         AND e.status = :enabled AND ue.status = :active
-                                                                         AND ue.timestart < :now1
-                                                                         AND (ue.timeend = 0 OR ue.timeend > :now2))
-                                             GROUP BY ctx.instanceid",
-            ['level' => CONTEXT_COURSE, 'since' => $since, 'enabled' => ENROL_INSTANCE_ENABLED,
-            'active' => ENROL_USER_ACTIVE,
-            'now1' => time() + 1,
-            'now2' => time()] + $cparams + $rparams
+            "SELECT ctx.instanceid, COUNT(DISTINCT ra.userid) $inactivesql
+                    AND ctx.instanceid $cinsql AND ra.roleid $rinsql $members
+           GROUP BY ctx.instanceid",
+            $iparams + $cparams + $rparams
         );
         $queues = self::grading_counts($missing, null, $groupids);
         $new = [];
@@ -150,6 +135,58 @@ final class teacher_data {
             $cache->set_many($new);
         }
         return $found + $new;
+    }
+
+    /**
+     * FROM and WHERE of the students with an active enrolment who have not opened the course for some time.
+     *
+     * @return array{string, array} SQL with the aliases ra and ctx, ready for more conditions, and its parameters.
+     */
+    private static function inactive_sql(): array {
+        return ["FROM {role_assignments} ra
+                 JOIN {context} ctx ON ctx.id = ra.contextid AND ctx.contextlevel = :level
+                 JOIN {user} u ON u.id = ra.userid AND u.deleted = 0 AND u.suspended = 0
+            LEFT JOIN {user_lastaccess} ula ON ula.userid = ra.userid AND ula.courseid = ctx.instanceid
+                WHERE (ula.id IS NULL OR ula.timeaccess < :since)
+                      AND EXISTS (SELECT 1 FROM {user_enrolments} ue
+                                    JOIN {enrol} e ON e.id = ue.enrolid
+                                   WHERE e.courseid = ctx.instanceid AND ue.userid = ra.userid
+                                         AND e.status = :enabled AND ue.status = :active
+                                         AND ue.timestart < :now1
+                                         AND (ue.timeend = 0 OR ue.timeend > :now2))", [
+            'level' => CONTEXT_COURSE,
+            'since' => time() - config::int('inactivedays') * DAYSECS,
+            'enabled' => ENROL_INSTANCE_ENABLED,
+            'active' => ENROL_USER_ACTIVE,
+            'now1' => time() + 1,
+            'now2' => time(),
+        ]];
+    }
+
+    /**
+     * Ids of the inactive students of several courses, with one query for all of them.
+     *
+     * @param int[] $courseids
+     * @return array[] User ids by course id
+     */
+    private static function inactive_ids(array $courseids): array {
+        global $DB;
+        if (!$courseids) {
+            return [];
+        }
+        [$cinsql, $cparams] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'c');
+        [$rinsql, $rparams] = $DB->get_in_or_equal(self::learner_roles() ?: [0], SQL_PARAMS_NAMED, 'r');
+        [$sql, $params] = self::inactive_sql();
+        $rows = $DB->get_recordset_sql(
+            "SELECT DISTINCT ctx.instanceid AS courseid, ra.userid $sql AND ctx.instanceid $cinsql AND ra.roleid $rinsql",
+            $params + $cparams + $rparams
+        );
+        $ids = [];
+        foreach ($rows as $row) {
+            $ids[(int)$row->courseid][] = (int)$row->userid;
+        }
+        $rows->close();
+        return $ids;
     }
 
     /**
@@ -331,26 +368,67 @@ final class teacher_data {
             ['course' => $courseid, 'since' => $now - 7 * DAYSECS] + $base
         );
         $out['attendance'] = (int)round(100 * $present / $count);
-        $due = $DB->get_record_sql(
-            "SELECT COUNT(s.id) AS total,
-                                           SUM(CASE WHEN a.duedate = 0 OR s.timemodified <= a.duedate THEN 1 ELSE 0 END) AS ontime
-                                      FROM {assign_submission} s
-                                      JOIN {assign} a ON a.id = s.assignment
-                                     WHERE a.course = :course AND s.status = 'submitted' AND s.latest = 1
-                                           AND s.timemodified > :since AND s.userid IN ($stu)",
-            ['course' => $courseid, 'since' => $month] + $base
-        );
-        if ((int)$due->total > 0) {
-            $out['ontime'] = (int)round(100 * (int)$due->ontime / (int)$due->total);
-        }
+        $out['ontime'] = self::ontime($courseid, $month, $stu, $base);
         return $out;
+    }
+
+    /**
+     * Share of the submissions of the last weeks that came in time, with the due date of each student.
+     *
+     * An extension counts first, then an exception for the student, then the first one for a group of the student.
+     *
+     * @param int $courseid Course id.
+     * @param int $since Submissions after this time.
+     * @param string $students Query for the ids of the students.
+     * @param array $params Parameters of that query.
+     * @return int|null Percent, null without submissions.
+     */
+    private static function ontime(int $courseid, int $since, string $students, array $params): ?int {
+        global $DB;
+        $rows = $DB->get_records_sql(
+            "SELECT s.id, s.assignment, s.userid, s.timemodified, a.duedate, uo.id AS userexception,
+                    uo.duedate AS userdue, f.extensionduedate
+               FROM {assign_submission} s
+               JOIN {assign} a ON a.id = s.assignment
+          LEFT JOIN {assign_overrides} uo ON uo.assignid = a.id AND uo.userid = s.userid
+          LEFT JOIN {assign_user_flags} f ON f.assignment = a.id AND f.userid = s.userid
+              WHERE a.course = :course AND s.status = 'submitted' AND s.latest = 1
+                    AND s.timemodified > :since AND s.userid IN ($students)",
+            ['course' => $courseid, 'since' => $since] + $params
+        );
+        if (!$rows) {
+            return null;
+        }
+        $groupdue = [];
+        $overrides = $DB->get_recordset_sql(
+            "SELECT o.id, o.assignid, gm.userid, o.duedate
+               FROM {assign_overrides} o
+               JOIN {assign} a ON a.id = o.assignid
+               JOIN {groups_members} gm ON gm.groupid = o.groupid
+              WHERE a.course = :course
+           ORDER BY o.sortorder, o.id",
+            ['course' => $courseid]
+        );
+        foreach ($overrides as $override) {
+            $groupdue[$override->assignid][$override->userid] ??= [$override->duedate];
+        }
+        $overrides->close();
+        $ontime = 0;
+        foreach ($rows as $row) {
+            $exception = $row->userexception ? $row->userdue : ($groupdue[$row->assignment][$row->userid][0] ?? null);
+            $due = (int)($exception ?? $row->duedate);
+            $due = $due ? max($due, (int)$row->extensionduedate) : 0;
+            $ontime += !$due || $row->timemodified <= $due ? 1 : 0;
+        }
+        return (int)round(100 * $ontime / count($rows));
     }
 
     /**
      * Engagement of the user's courses from the cache, averaged; courses not yet calculated are queued.
      *
      * @param int $userid
-     * @return array{dimensions: array, inactive: int, courses: array[], pending: bool}
+     * @return array{dimensions: array, inactive: int, courses: array[], pending: bool, limited: bool} Limited: the user sees
+     *     only groups in one of the courses, but the dimensions cover all students.
      */
     public static function engagement(int $userid): array {
         $courseids = self::courses($userid);
@@ -380,26 +458,37 @@ final class teacher_data {
                 'value' => $sums[$dimension] ? (int)round(array_sum($sums[$dimension]) / count($sums[$dimension])) : null];
         }
         $courses = [];
-        $inactive = 0;
-        foreach (self::course_figures($courseids) as $courseid => $figures) {
-            $context = \context_course::instance($courseid);
-            if (!$figures['inactive'] || !has_all_capabilities(self::MESSAGE_CAPABILITIES, $context, $userid)) {
+        // Somebody who is inactive in three courses is one student. Total and courses come from the same lists.
+        $people = [];
+        $inactive = self::inactive_ids($courseids);
+        foreach ($courseids as $courseid) {
+            $students = $inactive[$courseid] ?? [];
+            if (!$students) {
                 continue;
             }
-            // The cached figure covers the whole course, so a teacher limited to groups needs a count of their own.
+            $context = \context_course::instance($courseid);
+            if (!has_all_capabilities(self::MESSAGE_CAPABILITIES, $context, $userid)) {
+                continue;
+            }
             $groupids = self::group_limit($courseid, $userid);
-            $count = $groupids === null ? $figures['inactive']
-                : count(self::inactive_students($courseid, config::int('inactivedays'), $groupids));
-            if ($count) {
+            if ($groupids !== null) {
+                $students = array_keys(self::inactive_students($courseid, config::int('inactivedays'), $groupids));
+            }
+            if ($students) {
                 $courses[] = ['id' => $courseid, 'name' => format_string(
                     get_course($courseid)->fullname,
                     true,
                     ['context' => $context, 'escape' => false]
-                ), 'inactive' => $count];
-                $inactive += $count;
+                ), 'inactive' => count($students)];
+                $people += array_fill_keys($students, true);
             }
         }
-        return ['dimensions' => $dimensions, 'inactive' => $inactive, 'courses' => $courses, 'pending' => $pending];
+        $limited = false;
+        foreach ($courseids as $courseid) {
+            $limited = $limited || self::group_limit($courseid, $userid) !== null;
+        }
+        return ['dimensions' => $dimensions, 'inactive' => count($people), 'courses' => $courses, 'pending' => $pending,
+            'limited' => $limited];
     }
 
     /**

@@ -40,7 +40,7 @@ With Customize hub, users show, hide and move widgets, choose a compact or airy 
 - Students get the student view and teachers, with or without editing rights, the teacher view.
 - Managers get the admin view and may export its figures.
 - Sending messages to inactive students is allowed for teachers and managers, and can be removed per role.
-- With separate groups, messages and the number of inactive students cover only the teacher's own groups.
+- With separate groups, messages and the number of inactive students cover only the teacher's own groups. The engagement chart covers all students, without names, and says so.
 
 ### Privacy
 

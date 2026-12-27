@@ -13,10 +13,10 @@
 | Figure | Source | Cache |
 |---|---|---|
 | Course progress, next activity, resume target | Course modinfo and one completion query for all courses | Per user, 15 min, purged on completion, enrolment, course view |
-| Study streak | Distinct days in the standard log over 60 days | With the Student data |
+| Study streak | Distinct days in the standard log over 60 days, in the time zone of the user | With the Student data |
 | Grading queue | One grouped query over latest submitted attempts without a newer grade | Per course, 5 min, purged on submission and grading |
 | Students, average progress, inactive students | Learner roles (`gradebookroles`), completion, `user_lastaccess` | Per course, 5 min |
-| Engagement radar | Forum posts, quiz attempts, course access and on-time submissions of the last 30 days | Per course, written by cron |
+| Engagement radar | Forum posts, quiz attempts, course access and on-time submissions (with extensions and overrides) of the last 30 days | Per course, written by cron |
 | Admin KPIs, daily logins, cohort completion | Users, enrolments, course completions, login events, course tags | Site, written by cron |
 
 ## Replacing the Dashboard

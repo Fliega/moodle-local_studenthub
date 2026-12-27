@@ -1,6 +1,36 @@
 <!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
 # Changelog
 
+## 1.0.4 (2026-12-26)
+
+- Uninstalling works again. On current Moodle versions it stopped with a database error after the personal layouts had
+  been removed, and the plugin stayed installed.
+- Study streak: the days follow the time zone of the learner. Before, the zone of the site was used for everybody, and a
+  streak could break in the weeks after the change to summer or winter time.
+- Engagement chart: reports handed in within an extension, or before a later date for the student or the group, count as
+  on time. Before, only the general due date was used.
+- Course completion of the site: completions of people who have left a course are no longer counted. They could raise the
+  rate up to 100 %.
+- Daily logins: days follow the time zone of the site instead of UTC. On sites in Australia, for example, logins in the
+  morning were shown for the day before.
+- Search, messages to inactive students and shortcuts accept texts such as "p<0.05". Before, they ended with "Invalid
+  parameter value detected".
+- Inactive students: the total counts each student once. Before, somebody without a visit in three courses counted three
+  times. The total and the numbers of the courses are counted at the same moment.
+- Students no longer see an activity or a course that was hidden or restricted a moment ago. Before, its name and link
+  could stay on the hub for up to 15 minutes.
+- Messages to inactive students: when the session has ended, the browser asks before the typed text is lost.
+- Slow connections: when widgets are moved or shortcuts removed in quick succession, the last change is stored. Before, an
+  earlier one could win. A late answer to an earlier search no longer replaces the results of a later one. When the AI answer
+  fails, the search results are still shown, with a plain message. Administrators also see the reason given by the provider.
+- When the server does not answer within 20 seconds, a message says that a change to the layout may not have been saved, and
+  later changes go on.
+- The list of courses with inactive students has a fixed order, the course used last first.
+- Engagement chart: teachers who are limited to their groups read below the chart that it covers all students of the course.
+  Nothing said so before.
+- Dark mode: the numbers of finished courses in the pathway are readable. In narrow windows the drawer is no longer cut off
+  by the scrollbar.
+
 ## 1.0.3 (2026-12-25)
 
 - Grading queue and course insights: teachers in courses with separate groups see only the numbers of their own groups. Before, the numbers of open submissions covered the whole course. People without an active enrolment are no longer counted.

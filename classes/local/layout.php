@@ -157,7 +157,9 @@ final class layout {
      */
     public static function clean_shortcut(array $shortcut): ?array {
         global $CFG;
-        $label = trim(clean_param((string)($shortcut['label'] ?? ''), PARAM_TEXT));
+        // A lone "<" would make strip_tags() drop the rest of a label such as "p<0.05".
+        $label = preg_replace('/<(?=[^a-z\/!?\s])/i', '< ', fix_utf8((string)($shortcut['label'] ?? '')));
+        $label = trim(clean_param($label, PARAM_TEXT));
         $url = trim((string)($shortcut['url'] ?? ''));
         if (str_starts_with($url, $CFG->wwwroot)) {
             $url = substr($url, strlen($CFG->wwwroot));

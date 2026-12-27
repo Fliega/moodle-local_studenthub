@@ -84,11 +84,28 @@ The images are mockups with example data. They show the layout of the views.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested), MySQL |
-| Release | 1.0.3 (stable) |
+| Release | 1.0.4 (stable) |
 | Dependencies | None. Optional: global search, an AI provider, a conferencing activity |
 
 Progress figures need completion tracking, study streaks and daily logins need the standard log, and the figures for
 teachers and administrators need cron.
+
+## Quality
+
+Figures of version 1.0.4 on Moodle 5.3:
+
+| What | How much |
+| --- | --- |
+| Unit tests | 34 tests with 210 checks, on PostgreSQL and MariaDB |
+| Browser tests | 7 scenarios with 70 steps in Chrome, with accessibility checks |
+| Trial with realistic data | 300 students in 22 courses each: progress and open submissions compared with the figures of Moodle, no difference |
+| Speed | 0.2 to 0.3 seconds for the page in each role |
+| Messages | 102 inactive students reached in 5.6 seconds, each once, also when the button is pressed twice |
+| Slow connection | Answers delayed by up to seven seconds: last change stored, no old search results. One request without an answer: message after 20 seconds, later changes stored |
+
+Global search with Solr or another search server, commercial AI providers, conferencing activities other than
+BigBlueButton and browsers other than Chrome were not tried. The figures do not replace a trial on your own site. The
+[test plan](docs/TEST_PLAN.md) describes how to repeat the tests.
 
 ## Installation
 
@@ -166,6 +183,7 @@ after the page. [Design notes](docs/DESIGN.md) lists the source and the cache of
 - The plugin stores one layout per view and the last view of each user as user preferences. The Privacy API exports them.
 - Cached figures per user, course and site are kept for minutes to hours.
 - In courses with separate groups, messages and the number of inactive students are limited to the teacher's own groups.
+  The engagement chart shows percentages of all students, without names, and says so below the chart.
 - When AI answers are enabled, the question and the titles of the user's results are sent to the AI provider configured
   in Moodle. Results that are people or cohorts, and excerpts of content, are not sent. Users have to accept the AI
   policy of the site first.
@@ -176,6 +194,7 @@ after the page. [Design notes](docs/DESIGN.md) lists the source and the cache of
 
 - The grading queue contains assignment submissions. Quiz questions that need manual grading are not included.
 - The remaining time is an estimate based on the number of remaining activities, because Moodle stores no durations.
+- The timeline shows the same dates as the Timeline block of Moodle. Extensions of single assignments are not among them.
 - Live sessions come from calendar events of the configured activity types. External calendars are not queried.
 - The switch for the personal layout is in the header of the hub, not in the navigation bar of the theme.
 - The Moodle App is not supported.
@@ -190,6 +209,7 @@ after the page. [Design notes](docs/DESIGN.md) lists the source and the cache of
 ## Support and contributing
 
 - Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
+- Tests and test data: [test plan](docs/TEST_PLAN.md)
 - Security problems: [SECURITY.md](SECURITY.md)
 - Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Version history: [CHANGELOG.md](CHANGELOG.md)

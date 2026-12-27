@@ -35,6 +35,9 @@ final class student_data {
     /** @var int Courses shown at most, most recently used first. */
     public const MAX_COURSES = 24;
 
+    /** @var bool[] Users whose data was checked or built in this request. */
+    private static array $checked = [];
+
     /**
      * The cached dashboard data of a user.
      *
@@ -44,11 +47,49 @@ final class student_data {
     public static function get(int $userid): array {
         $cache = \cache::make('local_studenthub', 'student_dashboard');
         $data = $cache->get($userid);
-        if (!is_array($data)) {
+        // Several widgets ask in one request, and the check reads every course with a restriction.
+        if (!is_array($data) || (!isset(self::$checked[$userid]) && !self::is_current($data, $userid))) {
             $data = self::build($userid);
             $cache->set($userid, $data);
         }
+        self::$checked[$userid] = true;
         return $data;
+    }
+
+    /**
+     * Whether cached data still fits the courses, so that nothing is shown that was hidden or restricted meanwhile.
+     *
+     * @param array $data Result of build()
+     * @param int $userid
+     * @return bool
+     */
+    private static function is_current(array $data, int $userid): bool {
+        $versions = $data['versions'] ?? [];
+        if ($versions != self::versions(array_keys($versions))) {
+            return false;
+        }
+        foreach ($data['restricted'] ?? [] as $courseid => $cmid) {
+            $cm = get_fast_modinfo($courseid, $userid)->get_cms()[$cmid] ?? null;
+            if (!$cm || !$cm->uservisible) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Visibility and revision of courses. Moodle raises the revision whenever an activity or a section changes.
+     *
+     * @param int[] $courseids
+     * @return string[] By course id
+     */
+    private static function versions(array $courseids): array {
+        global $DB;
+        if (!$courseids) {
+            return [];
+        }
+        $courses = $DB->get_records_list('course', 'id', $courseids, '', 'id, visible, cacherev');
+        return array_map(static fn($course) => $course->visible . '/' . $course->cacherev, $courses);
     }
 
     /**
@@ -59,6 +100,7 @@ final class student_data {
      */
     public static function purge(int $userid): void {
         \cache::make('local_studenthub', 'student_dashboard')->delete($userid);
+        unset(self::$checked[$userid]);
     }
 
     /**
@@ -79,6 +121,9 @@ final class student_data {
         usort($courseids, static fn($a, $b) => ((int)($lastaccess[$b] ?? 0)) <=> ((int)($lastaccess[$a] ?? 0)));
         $courseids = array_slice($courseids, 0, self::MAX_COURSES);
 
+        // Read before the activities: a change in between leads to a new calculation at the next visit.
+        $result['versions'] = self::versions($courseids);
+        $result['restricted'] = [];
         [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
         $states = $DB->get_records_sql_menu(
             "SELECT cmc.coursemoduleid, cmc.completionstate
@@ -118,6 +163,11 @@ final class student_data {
                 } else if ($next === null) {
                     $next = $cm;
                 }
+            }
+            // Dates and groups can close an activity without a change to the course.
+            $section = $next ? $next->get_section_info() : null;
+            if ($next && ($next->availability || $section->availability || $section->component)) {
+                $result['restricted'][$courseid] = (int)$next->id;
             }
             $percent = $total ? (int)round(100 * $done / $total) : null;
             $category = \core_course_category::get((int)$course->category, IGNORE_MISSING, true);
@@ -206,15 +256,24 @@ final class student_data {
         if (!in_array('logstore_standard', $enabled, true)) {
             return 0;
         }
-        $offset = (int)(new \DateTime('@' . $now))->setTimezone(\core_date::get_user_timezone_object($userid))->getOffset();
-        $days = $DB->get_fieldset_sql(
-            'SELECT DISTINCT FLOOR((timecreated + :offset) / 86400)
+        // The clock change in spring and autumn moves the start of a day, so each quarter of an hour is converted by itself.
+        $quarters = $DB->get_fieldset_sql(
+            'SELECT DISTINCT FLOOR(timecreated / 900)
                                          FROM {logstore_standard_log}
                                         WHERE userid = :userid AND timecreated > :since',
-            ['offset' => $offset, 'userid' => $userid, 'since' => $now - 60 * DAYSECS]
+            ['userid' => $userid, 'since' => $now - 60 * DAYSECS]
         );
-        $set = array_flip(array_map('intval', $days));
-        $day = intdiv($now + $offset, DAYSECS);
+        // A user id would be taken for a time zone.
+        $timezone = \core_date::get_user_timezone_object(\core_user::get_user($userid, 'id, timezone') ?: null);
+        $dayof = static fn(int $time): int => intdiv(
+            $time + $timezone->getOffset(new \DateTimeImmutable('@' . $time)),
+            DAYSECS
+        );
+        $set = [];
+        foreach ($quarters as $quarter) {
+            $set[$dayof((int)$quarter * 900)] = true;
+        }
+        $day = $dayof($now);
         // Today without activity yet does not break a streak that ran until yesterday.
         if (!isset($set[$day])) {
             $day--;

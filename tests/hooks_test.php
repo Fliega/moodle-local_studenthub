@@ -118,4 +118,28 @@ final class hooks_test extends \advanced_testcase {
         $this->assertCount(5, (new widgets\course_grid())->export((int)$user->id, $layout)['courses']);
         $this->assertStringStartsWith('data:image/svg+xml', $data['courses'][0]['image'], 'Generated pattern without deprecation.');
     }
+
+    /**
+     * Uninstalling removes the personal layouts and the start page choice, and leaves other preferences alone.
+     */
+    public function test_uninstall(): void {
+        global $CFG, $DB;
+        $this->resetAfterTest();
+        require_once($CFG->dirroot . '/local/studenthub/db/uninstall.php');
+        $hub = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        set_user_preference('local_studenthub_layout_student', '{}', $hub);
+        set_user_preference('user_home_page_preference', '/local/studenthub/index.php', $hub);
+        set_user_preference('user_home_page_preference', HOMEPAGE_MYCOURSES, $other);
+        set_config('defaulthomepage', '/local/studenthub/index.php');
+
+        $this->assertTrue(xmldb_local_studenthub_uninstall());
+        $this->assertFalse($DB->record_exists('user_preferences', ['userid' => $hub->id]));
+        $this->assertEquals(HOMEPAGE_MYCOURSES, $DB->get_field(
+            'user_preferences',
+            'value',
+            ['userid' => $other->id, 'name' => 'user_home_page_preference']
+        ));
+        $this->assertEquals(HOMEPAGE_MY, get_config('core', 'defaulthomepage'));
+    }
 }

@@ -62,7 +62,8 @@ $rows = [
 foreach ($data['days'] as $day) {
     $rows[] = [get_string('kpi_dailylogins', 'local_studenthub', userdate(
         $day['day'] * DAYSECS + 12 * HOURSECS,
-        get_string('strftimedate', 'langconfig')
+        get_string('strftimedate', 'langconfig'),
+        'UTC'
     )), $day['value']];
 }
 foreach ($data['cohorts'] as $cohort) {

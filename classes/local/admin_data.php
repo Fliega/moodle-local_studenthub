@@ -91,8 +91,12 @@ final class admin_data {
                                                      WHERE ue.status = 0) pairs");
         $completed = (int)$DB->count_records_sql("SELECT COUNT(1) FROM {course_completions} cc
                                                     JOIN {course} c ON c.id = cc.course AND c.enablecompletion = 1
-                                                   WHERE cc.timecompleted > 0");
-        $completion = $enrolled ? round(100 * min($completed, $enrolled) / $enrolled, 1) : null;
+                                                   WHERE cc.timecompleted > 0
+                                                         AND EXISTS (SELECT 1 FROM {user_enrolments} ue
+                                                                       JOIN {enrol} e ON e.id = ue.enrolid AND e.status = 0
+                                                                      WHERE e.courseid = cc.course AND ue.userid = cc.userid
+                                                                            AND ue.status = 0)");
+        $completion = $enrolled ? round(100 * $completed / $enrolled, 1) : null;
 
         $compliance = self::compliance();
         $seats = config::int('seats');
@@ -104,7 +108,7 @@ final class admin_data {
 
         $days = [];
         foreach (array_slice($daily, 7, null, true) as $day => $count) {
-            $days[] = ['day' => $day, 'label' => userdate($day * DAYSECS + 12 * HOURSECS, '%a'), 'value' => $count];
+            $days[] = ['day' => $day, 'label' => userdate($day * DAYSECS + 12 * HOURSECS, '%a', 'UTC'), 'value' => $count];
         }
         return [
             'time' => $now,
@@ -128,11 +132,12 @@ final class admin_data {
      *
      * @param int $now
      * @param int $count Number of days.
-     * @return array<int, int> Day number (days since 1970, UTC) to users.
+     * @return array<int, int> Day number (days since 1970 in the time zone of the site) to users.
      */
     public static function daily_logins(int $now, int $count): array {
         global $DB;
-        $today = intdiv($now, DAYSECS);
+        $offset = \core_date::get_server_timezone_object()->getOffset(new \DateTimeImmutable('@' . $now));
+        $today = intdiv($now + $offset, DAYSECS);
         $out = [];
         for ($day = $today - $count + 1; $day <= $today; $day++) {
             $out[$day] = 0;
@@ -142,11 +147,11 @@ final class admin_data {
             return $out;
         }
         $rows = $DB->get_records_sql(
-            'SELECT FLOOR(timecreated / 86400) AS day, COUNT(DISTINCT userid) AS users
+            "SELECT FLOOR((timecreated + $offset) / 86400) AS day, COUNT(DISTINCT userid) AS users
                                         FROM {logstore_standard_log}
                                        WHERE eventname = :event AND timecreated >= :since
-                                    GROUP BY FLOOR(timecreated / 86400)',
-            ['event' => '\\core\\event\\user_loggedin', 'since' => ($today - $count + 1) * DAYSECS]
+                                    GROUP BY FLOOR((timecreated + $offset) / 86400)",
+            ['event' => '\\core\\event\\user_loggedin', 'since' => ($today - $count + 1) * DAYSECS - $offset]
         );
         foreach ($rows as $row) {
             if (isset($out[(int)$row->day])) {
