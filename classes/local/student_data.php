@@ -35,6 +35,9 @@ final class student_data {
     /** @var int Courses shown at most, most recently used first. */
     public const MAX_COURSES = 24;
 
+    /** @var bool[] Users whose data was checked or built in this request. */
+    private static array $checked = [];
+
     /**
      * The cached dashboard data of a user.
      *
@@ -44,10 +47,12 @@ final class student_data {
     public static function get(int $userid): array {
         $cache = \cache::make('local_studenthub', 'student_dashboard');
         $data = $cache->get($userid);
-        if (!is_array($data) || !self::is_current($data, $userid)) {
+        // Several widgets ask in one request, and the check reads every course with a restriction.
+        if (!is_array($data) || (!isset(self::$checked[$userid]) && !self::is_current($data, $userid))) {
             $data = self::build($userid);
             $cache->set($userid, $data);
         }
+        self::$checked[$userid] = true;
         return $data;
     }
 
@@ -95,6 +100,7 @@ final class student_data {
      */
     public static function purge(int $userid): void {
         \cache::make('local_studenthub', 'student_dashboard')->delete($userid);
+        unset(self::$checked[$userid]);
     }
 
     /**

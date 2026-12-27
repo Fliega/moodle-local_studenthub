@@ -50,6 +50,16 @@ export const call = (methodname, args, timeout = 0) =>
 /** @type {number} Time to wait for a layout to be saved. Later changes wait for it. */
 const SAVE_TIMEOUT = 20000;
 
+/**
+ * Fails when the time is up.
+ *
+ * In older Moodle versions core/ajax reports no failures any more once somebody was asked about leaving the page and stayed.
+ *
+ * @param {number} timeout Time in milliseconds.
+ * @returns {Promise}
+ */
+const timeUp = (timeout) => new Promise((resolve, reject) => setTimeout(() => reject(new Error('timeout')), timeout));
+
 /** @type {Promise} The last request to save the layout. */
 let lastsave = Promise.resolve();
 
@@ -63,7 +73,10 @@ let lastsave = Promise.resolve();
  */
 export const saveLayout = (changes) => {
     const save = lastsave
-        .then(() => call('local_studenthub_save_layout', Object.assign({view: state.view}, changes), SAVE_TIMEOUT))
+        .then(() => Promise.race([
+            call('local_studenthub_save_layout', Object.assign({view: state.view}, changes), SAVE_TIMEOUT),
+            timeUp(SAVE_TIMEOUT),
+        ]))
         .then((layout) => {
             state.layout = Object.assign(state.layout, layout);
             return layout;

@@ -96,7 +96,7 @@ Figures of version 1.0.4 on Moodle 5.3:
 
 | What | How much |
 | --- | --- |
-| Unit tests | 34 tests with 206 checks, on PostgreSQL and MariaDB |
+| Unit tests | 34 tests with 208 checks, on PostgreSQL and MariaDB |
 | Browser tests | 7 scenarios with 70 steps in Chrome, with accessibility checks |
 | Trial with realistic data | 300 students in 22 courses each: progress and open submissions compared with the figures of Moodle, no difference |
 | Speed | 0.2 to 0.3 seconds for the page in each role |

@@ -112,7 +112,12 @@ final class data_test extends \advanced_testcase {
         $this->resetAfterTest();
         [$course, $student, , $pages] = $this->setup_course();
         $userid = (int)$student->id;
-        $next = fn(): string => student_data::get($userid)['courses'][0]['next'];
+        $checked = new \ReflectionProperty(student_data::class, 'checked');
+        $next = function () use ($checked, $userid): string {
+            // As in the next request.
+            $checked->setValue(null, []);
+            return student_data::get($userid)['courses'][0]['next'];
+        };
         $cache = \cache::make('local_studenthub', 'student_dashboard');
         $this->assertSame('Kapitel 2', $next());
 
@@ -139,8 +144,15 @@ final class data_test extends \advanced_testcase {
         get_fast_modinfo(0, 0, true);
         $this->assertSame('Laborbericht 2', $next());
 
+        // The widgets of one page ask several times. Only the first time leads to queries.
+        $next();
+        $reads = $DB->perf_get_reads();
+        student_data::get($userid);
+        $this->assertSame($reads, $DB->perf_get_reads());
+
         // A hidden course.
         course_change_visibility((int)$course->id, false);
+        $checked->setValue(null, []);
         $this->assertSame([], student_data::get($userid)['courses']);
         $this->assertNull(student_data::get($userid)['resume']);
     }
@@ -264,13 +276,18 @@ final class data_test extends \advanced_testcase {
         groups_add_member($group, $teacher);
         groups_add_member($group, $student);
         $this->setUser($teacher);
+        // The courses keep their order, the one used last first.
+        foreach (enrol_get_all_users_courses((int)$teacher->id) as $mine) {
+            $gen->create_user_course_lastaccess($teacher, $mine, 1000 + (int)$mine->id);
+        }
         $data = teacher_data::engagement((int)$teacher->id);
+        $this->assertSame(teacher_data::courses((int)$teacher->id), array_column($data['courses'], 'id'));
         $this->assertSame([1, 1, 1], array_column($data['courses'], 'inactive'));
         $this->assertSame(1, $data['inactive']);
 
         // A student who comes back disappears from the total and from the course at the same moment.
         $this->getDataGenerator()->create_user_course_lastaccess($student, $course, time());
-        $gen->enrol_user($other->id, $data['courses'][0]['id'], 'student');
+        $gen->enrol_user($other->id, $data['courses'][2]['id'], 'student');
         $data = teacher_data::engagement((int)$teacher->id);
         $counts = array_column($data['courses'], 'inactive');
         sort($counts);

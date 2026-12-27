@@ -459,7 +459,12 @@ final class teacher_data {
         $courses = [];
         // Somebody who is inactive in three courses is one student. Total and courses come from the same lists.
         $people = [];
-        foreach (self::inactive_ids($courseids) as $courseid => $students) {
+        $inactive = self::inactive_ids($courseids);
+        foreach ($courseids as $courseid) {
+            $students = $inactive[$courseid] ?? [];
+            if (!$students) {
+                continue;
+            }
             $context = \context_course::instance($courseid);
             if (!has_all_capabilities(self::MESSAGE_CAPABILITIES, $context, $userid)) {
                 continue;

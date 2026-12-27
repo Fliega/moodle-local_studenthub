@@ -152,7 +152,8 @@ About 15 minutes.
   was last.
 - [ ] TP-72 **Ended session.** Log out in a second tab, then move a widget: the login page or a message, no endless wait.
 - [ ] TP-77 **No answer.** Let the first request that saves the layout hang and pin a shortcut meanwhile. The button is
-  locked, after 20 seconds a message appears, and the shortcut is stored.
+  locked, after 20 seconds a message appears, and the shortcut is stored. The same on the oldest supported Moodle after
+  staying on the page in TP-78.
 - [ ] TP-78 **Typed message.** Type into the message to inactive students, log out in a second tab and select *Send*: the
   browser asks before it opens the login page. Without typing, or after sending, it does not ask.
 - [ ] TP-73 **Two tabs.** Change the order in both: the last change counts, and no widget is lost or doubled.
@@ -181,6 +182,7 @@ Figures of version 1.0.4 on Moodle 5.3 with PostgreSQL, one laptop, December 202
 | Progress of 300 students in 6,480 courses against Moodle | no difference | no difference |
 | 48 reports against `count_submissions_need_grading()`, 2,680 submissions waiting | no difference | no difference |
 | Data of one student without cache | 0.06 seconds on average, 0.5 at most, 133 queries | 1 second |
+| Cached data of one student, 24 courses with a group restriction each, asked by three widgets | 77 queries, 22 ms | 100 queries |
 | Grading queue of 24 courses without cache | 1.2 seconds, 242 queries | 3 seconds |
 | Hub page, all roles | 0.2 to 0.3 seconds | 1 second |
 | Scheduled task, 51 courses | 0.7 seconds | 60 seconds |
