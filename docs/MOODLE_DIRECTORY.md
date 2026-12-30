@@ -6,7 +6,7 @@ StudentHub: dashboard for students, teachers and admins
 
 ## Short summary
 
-Role-based start page that replaces the Moodle Dashboard: students see deadlines and the next activity, teachers a grading queue, administrators site figures. Widgets can be rearranged. For Moodle 5.0 to 5.3.
+Role-based Moodle dashboard and start page: students see deadlines and their next activity, teachers a grading queue, administrators site figures. Widgets can be moved and hidden. For Moodle 5.0 to 5.3.
 
 ## Description
 
@@ -65,12 +65,20 @@ Do not disable the core Dashboard, because the hub is opened through it. The plu
 - Live sessions come from the Moodle calendar. External calendars are not read.
 - The Moodle App does not show the hub.
 
+### How it was tested
+
+Version 1.0.4 was checked with 34 unit tests, 7 browser scenarios in Chrome, and a site where 300 students had 22 courses each; the page needed 0.2 to 0.3 seconds for each role. Solr, commercial AI services, live session tools other than BigBlueButton and browsers other than Chrome were not part of these tests.
+
 ## Tags
 
 dashboard, start page, student dashboard, teacher dashboard, grading queue, deadlines, widgets, site statistics
 
+## Privacy field
+
+The plugin has no database tables. It stores the layout of each view and the last opened view as user preferences, which the Privacy API exports. Calculated figures are cached for minutes to hours. Without AI answers nothing is sent to another server. AI answers in the search are off by default. If they are enabled and the user has accepted the AI policy of the site, the question and the titles of the search results are sent to the AI provider set up in Moodle. People, cohorts and excerpts of content are left out.
+
 ## Links
 
-- Source code: https://github.com/Fliega/moodle-local_studenthub
+- Source code: https://fliega.github.io/#plugin=moodle-local_studenthub
 - Documentation: https://github.com/Fliega/moodle-local_studenthub#readme
 - Issue tracker: https://github.com/Fliega/moodle-local_studenthub/issues
