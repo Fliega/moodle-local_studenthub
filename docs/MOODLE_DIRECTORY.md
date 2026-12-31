@@ -10,45 +10,22 @@ Role-based Moodle dashboard and start page: students see deadlines and their nex
 
 ## Description
 
-Monday, eight o'clock, three people log in. A student wants to know what is due this week. A lecturer wants to know how many reports are waiting. The administrator wants to know whether the backup ran on Sunday. All three get the same Dashboard, and all three click somewhere else first.
+`Local plugin` `local/studenthub`
 
-StudentHub replaces the Dashboard of Moodle with a page that fits the person. Students see their next activity and their deadlines. Teachers see the submissions of all their courses in one queue. Administrators see logins, course completion and notices about cron and backups. Somebody who teaches in one course and studies in another can switch.
+Students, teachers and administrators each get a start page that fits them. StudentHub takes the place of the Moodle Dashboard, or you offer it as an extra page. It needs no other plugin.
 
-**A deadline on Friday**
+**Highlights**
 
-A student has a lab report due on Friday at 14:00 and was ill for three days. Until now that meant an email, and you had to find the course, the assignment and the right button.
+- **For students**: the next activity, all deadlines, courses with progress, and badges
+- **Ask for more time**: a request at the deadline itself; the teacher approves, picks another day or declines
+- **For teachers**: one list of submissions to grade from all courses
+- **Quiet students**: who has not been there for a while, with a message to send
+- **For administrators**: active users, course completion, and notices about cron and backups
+- **Several roles**: switch the view if you teach in one course and study in another
+- **Own layout**: move or hide parts; administrators can fix what must stay
+- **Works with**: BigBlueButton sessions and an AI provider, if your site has them. Neither is needed
 
-With StudentHub the student clicks "Ask for more time" at the deadline itself, chooses Monday and writes a sentence about why. The request appears above your grading queue. You approve it, choose Sunday instead, or decline. If you approve, Moodle stores a normal extension of the assignment, the same one you could have given by hand. The student gets a message, and the timeline shows the new date.
-
-This works for assignments with a due date, up to 14 days after it and for up to 60 days more. It does not work for quizzes, group submissions and anonymous submissions. After a "no" the student cannot ask again for this assignment, so perhaps talk to them first. If you do not want such requests, switch them off for your course, or an administrator can do it for the site.
-
-**It takes over at once**
-
-Try it on a test site before you install it on the real one. Right after the installation, everybody sees the hub in place of the Dashboard. If you would rather offer it as an extra page, switch off "Replace the Dashboard". In both cases leave the Dashboard of Moodle enabled, because the hub is opened through it.
-
-**Who decides what is on the page?**
-
-You both do. The administrator chooses a starting layout, for a university, a school, a company or an academy, and can fix the parts that must stay. Everything else people can move or hide, with the mouse or with buttons, and it looks the same on their next device.
-
-**Small print about the figures**
-
-- Essay questions in quizzes that wait for marking are not in the grading queue, only assignments.
-- "Time remaining" is a rough guess: the number of open activities times 12 minutes. You can change the 12.
-- Progress needs activity completion in the course.
-- Live sessions come from the Moodle calendar, for example from BigBlueButton.
-- The Moodle App does not show the hub.
-
-I have compared progress and open submissions with Moodle itself for 300 students, and they were the same. Safari has not been tried, and email notifications have not either.
-
-**What has to be there**
-
-Moodle 5.0 or later and a running cron. StudentHub does not depend on another plugin; if BigBlueButton, global search or an AI provider are there, it uses them. After the installation, open Site administration > Plugins > Local plugins > StudentHub, choose a preset and look at "Status and rollout". It tells you what is missing on your site.
-
-**Requests, reasons and privacy**
-
-A reason such as an illness is sensitive. Only teachers who may grant the extension can read it, it is not in the notification, and it is deleted 90 days after the last change to the request. The Privacy API covers the requests and the personal layouts.
-
-The search in the hub can give answers by AI. This is off. If you turn it on, the question and the titles of the search results go to the AI provider of your Moodle. Apart from that, no data leaves the site.
+*Limits: Extensions are not possible for quizzes, group work or anonymous submissions. Not shown in the Moodle app. Not yet tried in Safari.*
 
 ## Pictures
 
