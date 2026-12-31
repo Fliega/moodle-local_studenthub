@@ -57,10 +57,6 @@
     border-top-color: var(--bs-warning);
 }
 
-.lsh-hub .lsh-eyebrow {
-    letter-spacing: 0.04em;
-}
-
 .lsh-hub .lsh-progress {
     height: 0.45rem;
     background-color: var(--bs-secondary-bg);

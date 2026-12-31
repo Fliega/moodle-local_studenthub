@@ -1,6 +1,10 @@
 <!-- Copyright 2026 Fliega (http://fliega.com). GNU GPL v3 or later. -->
 # Changelog
 
+## 1.1.1 (2026-12-31)
+
+- The card *Continue where you left off* had its heading twice.
+
 ## 1.1.0 (2026-12-31)
 
 - Requests for more time: students ask for a later date at the deadline of an assignment in the timeline, and teachers
