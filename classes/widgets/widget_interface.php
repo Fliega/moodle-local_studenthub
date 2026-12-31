@@ -26,7 +26,7 @@ namespace local_studenthub\widgets;
  * which renders the same template in the browser.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -66,6 +66,14 @@ interface widget_interface {
      * @return bool
      */
     public function available(int $userid): bool;
+
+    /**
+     * Whether the widget has something that must not be missed. It is then shown even if the user has hidden it.
+     *
+     * @param int $userid
+     * @return bool
+     */
+    public function urgent(int $userid): bool;
 
     /**
      * Template context.

@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
+<!-- Copyright 2026 Fliega (http://fliega.com). GNU GPL v3 or later. -->
 # Design notes
 
 ## How a page is built
@@ -18,6 +18,12 @@
 | Students, average progress, inactive students | Learner roles (`gradebookroles`), completion, `user_lastaccess` | Per course, 5 min |
 | Engagement radar | Forum posts, quiz attempts, course access and on-time submissions (with extensions and overrides) of the last 30 days | Per course, written by cron |
 | Admin KPIs, daily logins, cohort completion | Users, enrolments, course completions, login events, course tags | Site, written by cron |
+
+## Timeline and requests for more time
+
+`deadlines` reads the entries of the Moodle calendar. For an assignment with an extension the calendar holds the general due date and a second entry, so those assignments are taken from `assign_user_flags` instead and shown once. Overdue work is looked up in steps back to 14 days, because every entry costs about twenty queries of the assignment.
+
+`extension_requests` holds all rules about who may ask and who may answer. There is one row per student and assignment in `local_studenthub_requests`. Locks keep two clicks or two teachers from storing two answers. The approved date is written with `assign::save_user_extension()`, so the assignment stays the only place where a deadline is decided. The grading queue widget reports open requests as urgent, and an urgent widget is shown even if the user has hidden it.
 
 ## Replacing the Dashboard
 

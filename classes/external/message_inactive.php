@@ -34,7 +34,7 @@ use local_studenthub\local\teacher_data;
  * Uses Moodle's messaging, so students receive it through their own notification preferences and can reply.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -17,7 +17,7 @@
  * Shared state and server calls of the hub modules.
  *
  * @module     local_studenthub/api
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -47,7 +47,7 @@ export const state = {view: '', layout: null, root: null, enhance: null};
 export const call = (methodname, args, timeout = 0) =>
     Promise.resolve(Ajax.call([{methodname, args}], true, true, false, timeout)[0]);
 
-/** @type {number} Time to wait for a layout to be saved. Later changes wait for it. */
+/** @type {number} Time to wait for a change to be saved. Later changes of the layout wait for it. */
 const SAVE_TIMEOUT = 20000;
 
 /**
@@ -59,6 +59,15 @@ const SAVE_TIMEOUT = 20000;
  * @returns {Promise}
  */
 const timeUp = (timeout) => new Promise((resolve, reject) => setTimeout(() => reject(new Error('timeout')), timeout));
+
+/**
+ * Calls a function that changes something, and fails when no answer comes in time.
+ *
+ * @param {string} methodname
+ * @param {Object} args
+ * @returns {Promise}
+ */
+export const callInTime = (methodname, args) => Promise.race([call(methodname, args, SAVE_TIMEOUT), timeUp(SAVE_TIMEOUT)]);
 
 /** @type {Promise} The last request to save the layout. */
 let lastsave = Promise.resolve();
@@ -73,10 +82,7 @@ let lastsave = Promise.resolve();
  */
 export const saveLayout = (changes) => {
     const save = lastsave
-        .then(() => Promise.race([
-            call('local_studenthub_save_layout', Object.assign({view: state.view}, changes), SAVE_TIMEOUT),
-            timeUp(SAVE_TIMEOUT),
-        ]))
+        .then(() => callInTime('local_studenthub_save_layout', Object.assign({view: state.view}, changes)))
         .then((layout) => {
             state.layout = Object.assign(state.layout, layout);
             return layout;
@@ -86,7 +92,7 @@ export const saveLayout = (changes) => {
 };
 
 /**
- * Shows why the layout was not saved. An answer that did not come in time has no error code.
+ * Shows why a change was not saved. An answer that did not come in time has no error code.
  *
  * @param {Object} error
  * @returns {Promise}

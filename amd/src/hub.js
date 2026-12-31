@@ -17,7 +17,7 @@
  * Hub page: widgets that load after the first paint, live countdowns, course views, shortcuts and outreach.
  *
  * @module     local_studenthub/hub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -29,6 +29,7 @@ import {add as addToast} from 'core/toast';
 import {getString} from 'core/str';
 import {state, call, saveLayout, saveFailed, loadWidget} from 'local_studenthub/api';
 import * as Customize from 'local_studenthub/customize';
+import {init as extensions} from 'local_studenthub/extensions';
 import * as Search from 'local_studenthub/search';
 
 /**
@@ -162,6 +163,7 @@ const enhance = (scope) => {
     countdowns(scope);
     courseViews(scope);
     outreach(scope);
+    extensions(scope);
 };
 
 /**

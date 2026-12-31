@@ -17,12 +17,14 @@ After login, a student wants to know what is due and where they stopped. A teach
 - Continue with the next incomplete activity, with progress and an estimate of the time left
 - A timeline of deadlines, together with badges and study groups
 - Courses as cards, as a list or as a pathway
+- Ask for more time on an assignment, right at the deadline
 - Progress by subject and a study streak
 - The next live session from BigBlueButton, Zoom, Teams, Google Meet or Jitsi activities
 
 ### The teacher view
 
 - Submissions that need grading, collected from all courses
+- Requests for more time, answered with one click: approve, other date or decline
 - Average progress and pending grades for each course
 - A chart of student engagement and the number of inactive students
 - A message to all students who have not opened the course for a set number of days, seven by default
@@ -30,6 +32,10 @@ After login, a student wants to know what is due and where they stopped. A teach
 ### The admin view
 
 This page shows active users, course completion, compliance rates of tagged courses, daily logins and completion by cohort. It also has notices about updates, cron and backups. The figures can be exported in formats such as CSV, Excel or PDF.
+
+### Requests for more time
+
+A student who cannot meet a deadline usually writes an email, and the teacher then looks for the right assignment to grant the extension. Here the student picks a new date at the deadline in the timeline and may add an explanation. The request appears above the grading queue. When the teacher approves it, Moodle stores a normal assignment extension, which stays valid even without StudentHub. The feature can be switched off for the site or for a single course. Assignments with anonymous or group submissions, and quizzes, are left out.
 
 ### Layout: personal, within your limits
 
@@ -40,11 +46,12 @@ With Customize hub, users show, hide and move widgets, choose a compact or airy 
 - Students get the student view and teachers, with or without editing rights, the teacher view.
 - Managers get the admin view and may export its figures.
 - Sending messages to inactive students is allowed for teachers and managers, and can be removed per role.
-- With separate groups, messages and the number of inactive students cover only the teacher's own groups. The engagement chart covers all students, without names, and says so.
+- Requests for more time are answered by teachers who may grant extensions in the assignment.
+- With separate groups, requests, messages and the number of inactive students cover only the teacher's own groups. The engagement chart covers all students, without names, and says so.
 
 ### Privacy
 
-StudentHub has no database tables. It saves the layout of each view and the last opened view as user preferences, which the Moodle Privacy API exports. Calculated figures are cached for minutes to hours. Without AI answers, nothing is sent to another server.
+StudentHub saves the layout of each view and the last opened view as user preferences. Requests for more time are stored with their explanation, which only teachers who can grant the extension see, and are deleted after 90 days (adjustable). The Moodle Privacy API exports both and deletes the requests. Calculated figures are cached for minutes to hours. Without AI answers, nothing is sent to another server.
 
 AI answers in the hub search are optional and off by default. They need a provider that an administrator has set up under Site administration > AI. When a user asks the AI and has accepted the AI policy of the site, the question and the titles of the search results are sent. People, cohorts and excerpts of content are left out.
 
@@ -67,7 +74,7 @@ Do not disable the core Dashboard, because the hub is opened through it. The plu
 
 ### How it was tested
 
-Version 1.0.4 was checked with 34 unit tests, 7 browser scenarios in Chrome, and a site where 300 students had 22 courses each; the page needed 0.2 to 0.3 seconds for each role. Solr, commercial AI services, live session tools other than BigBlueButton and browsers other than Chrome were not part of these tests.
+Version 1.1.0 was checked with 48 unit tests on Moodle 5.0 and 5.3, 9 browser scenarios in Chrome and Firefox, and a site with 300 students, 24 courses and 135 open requests; the page needed 0.1 to 0.25 seconds for each role. Solr, commercial AI services, live session tools other than BigBlueButton and Safari were not part of these tests.
 
 ## Tags
 
@@ -75,7 +82,7 @@ dashboard, start page, student dashboard, teacher dashboard, grading queue, dead
 
 ## Privacy field
 
-The plugin has no database tables. It stores the layout of each view and the last opened view as user preferences, which the Privacy API exports. Calculated figures are cached for minutes to hours. Without AI answers nothing is sent to another server. AI answers in the search are off by default. If they are enabled and the user has accepted the AI policy of the site, the question and the titles of the search results are sent to the AI provider set up in Moodle. People, cohorts and excerpts of content are left out.
+The plugin stores the layout of each view and the last opened view as user preferences. Requests for more time are stored in a table of the plugin with the dates, the explanation of the student, the answer and the teacher who answered. They are deleted 90 days after the last change (adjustable). The Privacy API exports both and deletes the requests. Calculated figures are cached for minutes to hours. Without AI answers nothing is sent to another server. AI answers in the search are off by default. If they are enabled and the user has accepted the AI policy of the site, the question and the titles of the search results are sent to the AI provider set up in Moodle. People, cohorts and excerpts of content are left out.
 
 ## Links
 

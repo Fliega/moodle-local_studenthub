@@ -1,5 +1,18 @@
-<!-- Copyright 2026 Fliega (https://github.com/Fliega). GNU GPL v3 or later. -->
+<!-- Copyright 2026 Fliega (http://fliega.com). GNU GPL v3 or later. -->
 # Changelog
+
+## 1.1.0 (2026-12-31)
+
+- Requests for more time: students ask for a later date at the deadline of an assignment in the timeline, and teachers
+  approve, change or decline it above the grading queue. An approved date is stored as an extension of the assignment.
+  On by default, can be switched off for the site or for a course.
+- Timeline: an assignment with an extension is shown once, with the extended date. Before, the original date was listed as
+  overdue as well.
+- Timeline: overdue work that can still be handed in stays for 14 days, up to three items. Before, it disappeared after
+  one day.
+- New capability `local/studenthub:requestextension` for students, two notifications, and a daily task that deletes old
+  requests.
+- New address of the author in all files: fliega.com.
 
 ## 1.0.4 (2026-12-26)
 

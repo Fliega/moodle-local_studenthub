@@ -18,7 +18,7 @@
  * Event observers of local_studenthub: targeted cache invalidation.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -40,4 +40,8 @@ $observers = [
     ['eventname' => '\mod_assign\event\submission_graded', 'callback' => '\local_studenthub\observer::grading_changed'],
     ['eventname' => '\core\event\user_graded', 'callback' => '\local_studenthub\observer::grading_changed'],
     ['eventname' => '\core\event\course_deleted', 'callback' => '\local_studenthub\observer::course_deleted'],
+    ['eventname' => '\core\event\course_module_deleted', 'callback' => '\local_studenthub\observer::module_deleted'],
+    ['eventname' => '\core\event\course_reset_ended', 'callback' => '\local_studenthub\observer::course_reset'],
+    ['eventname' => '\core\event\user_deleted', 'callback' => '\local_studenthub\observer::user_deleted'],
+    ['eventname' => '\mod_assign\event\extension_granted', 'callback' => '\local_studenthub\observer::extension_granted'],
 ];

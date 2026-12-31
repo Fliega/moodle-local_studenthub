@@ -25,7 +25,7 @@ use local_studenthub\local\student_data;
  * "Continue where you left off": the next incomplete activity of the course used last, and the next live session.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

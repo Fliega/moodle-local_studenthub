@@ -18,7 +18,7 @@
  * AJAX functions of local_studenthub. All need a logged-in session; there is no external consumer.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -73,5 +73,29 @@ $functions = [
         'ajax' => true,
         'loginrequired' => true,
         'capabilities' => 'local/studenthub:messageinactive, moodle/site:sendmessage, moodle/course:bulkmessaging',
+    ],
+    'local_studenthub_request_extension' => [
+        'classname' => \local_studenthub\external\request_extension::class,
+        'description' => 'Asks the teachers of an assignment for more time.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'local/studenthub:requestextension, mod/assign:submit',
+    ],
+    'local_studenthub_withdraw_request' => [
+        'classname' => \local_studenthub\external\withdraw_request::class,
+        'description' => 'Takes back an own request for more time that has no answer yet.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => '',
+    ],
+    'local_studenthub_decide_request' => [
+        'classname' => \local_studenthub\external\decide_request::class,
+        'description' => 'Approves or declines the request of a student for more time.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'local/studenthub:viewteacher, mod/assign:grantextension',
     ],
 ];

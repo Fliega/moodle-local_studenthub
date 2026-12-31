@@ -18,7 +18,7 @@
  * Settings of local_studenthub, grouped in the order an Admin sets the hub up.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -200,7 +200,27 @@ if ($hassiteconfig) {
     }
     $ADMIN->add('local_studenthub', $page);
 
-    // 4. Search.
+    // 4. Requests for more time.
+    $page = new admin_settingpage('local_studenthub_extensions', $str('settings_extensions'));
+    if ($ADMIN->fulltree) {
+        $page->add(new admin_setting_configcheckbox(
+            "$c/extensionrequests",
+            $str('extensionrequests'),
+            $str('extensionrequests_help'),
+            $d['extensionrequests']
+        ));
+        $page->add(new admin_setting_configtext(
+            "$c/requestdays",
+            $str('requestdays'),
+            $str('requestdays_help'),
+            $d['requestdays'],
+            PARAM_INT,
+            4
+        ));
+    }
+    $ADMIN->add('local_studenthub', $page);
+
+    // 5. Search.
     $page = new admin_settingpage('local_studenthub_search', $str('settings_search'));
     if ($ADMIN->fulltree) {
         $page->add(new admin_setting_configcheckbox(
@@ -213,7 +233,7 @@ if ($hassiteconfig) {
     }
     $ADMIN->add('local_studenthub', $page);
 
-    // 5. Status and rollout.
+    // 6. Status and rollout.
     $ADMIN->add('local_studenthub', new admin_externalpage(
         'local_studenthub_status',
         $str('status'),

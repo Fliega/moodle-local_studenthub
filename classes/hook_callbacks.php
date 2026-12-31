@@ -19,12 +19,13 @@ declare(strict_types=1);
 namespace local_studenthub;
 
 use local_studenthub\local\config;
+use local_studenthub\local\extension_requests;
 
 /**
- * Hook callbacks: primary navigation and home page options.
+ * Hook callbacks: primary navigation, home page options and the settings of courses.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -103,5 +104,38 @@ final class hook_callbacks {
             return;
         }
         $hook->add_option(new \core\url('/local/studenthub/index.php'), new \core\lang_string('hub', 'local_studenthub'));
+    }
+
+    /**
+     * Adds the choice about requests for more time to the settings of a course.
+     *
+     * @param \core_course\hook\after_form_definition $hook
+     * @return void
+     */
+    public static function course_form(\core_course\hook\after_form_definition $hook): void {
+        if (!config::enabled() || !config::bool('extensionrequests')) {
+            return;
+        }
+        $mform = $hook->mform;
+        $mform->addElement('header', 'local_studenthub_header', get_string('hub', 'local_studenthub'));
+        $mform->addElement('selectyesno', 'local_studenthub_extensions', get_string('courseextensions', 'local_studenthub'));
+        $mform->addHelpButton('local_studenthub_extensions', 'courseextensions', 'local_studenthub');
+        $courseid = (int)($hook->formwrapper->get_course()->id ?? 0);
+        $mform->setDefault('local_studenthub_extensions', !$courseid || extension_requests::course_allows($courseid) ? 1 : 0);
+    }
+
+    /**
+     * Stores the choice made in the settings of a course.
+     *
+     * Courses are also saved by imports and web services, without the field. The choice then stays as it is.
+     *
+     * @param \core_course\hook\after_form_submission $hook
+     * @return void
+     */
+    public static function course_form_saved(\core_course\hook\after_form_submission $hook): void {
+        $data = $hook->get_data();
+        if (isset($data->local_studenthub_extensions) && !empty($data->id)) {
+            extension_requests::set_course((int)$data->id, (bool)$data->local_studenthub_extensions);
+        }
     }
 }

@@ -30,7 +30,7 @@ use local_studenthub\widgets\registry;
  * Returns the template context of a widget that loads after the first paint.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

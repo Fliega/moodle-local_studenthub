@@ -4,7 +4,7 @@
  * Styles of local_studenthub. Every rule is scoped to the hub and uses Bootstrap 5.3 variables, so the
  * hub follows the active theme's colours in light and dark mode.
  *
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -326,4 +326,10 @@
 /* Admin pages. */
 .lsh-blueprint th[scope="row"] {
     font-weight: 500;
+}
+
+/* The explanation of a student is plain text, so its line breaks have to be kept. */
+.lsh-hub .lsh-reason {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
 }

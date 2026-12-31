@@ -18,11 +18,13 @@ declare(strict_types=1);
 
 namespace local_studenthub\widgets;
 
+use local_studenthub\local\deadlines;
+
 /**
  * Timeline, badges and study groups in one tabbed card.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -66,7 +68,7 @@ class student_tabs extends base {
      */
     public function export(int $userid, array $layout): array {
         global $CFG;
-        $timeline = self::timeline($userid);
+        $timeline = deadlines::for_user($userid);
         $pods = self::pods($userid);
         $badges = [];
         if (!empty($CFG->enablebadges)) {
@@ -99,39 +101,6 @@ class student_tabs extends base {
             'timelineurl' => (new \moodle_url('/calendar/view.php', ['view' => 'upcoming']))->out(false),
             'badgesurl' => (new \moodle_url('/badges/mybadges.php'))->out(false),
         ];
-    }
-
-    /**
-     * Upcoming action events: what the user has to do, soonest first.
-     *
-     * @param int $userid
-     * @return array[]
-     */
-    public static function timeline(int $userid): array {
-        global $CFG, $USER;
-        if ((int)$USER->id !== $userid) {
-            return [];
-        }
-        // The event constants are not loaded in a web service request.
-        require_once($CFG->dirroot . '/calendar/lib.php');
-        $now = time();
-        $out = [];
-        $events = \core_calendar\local\api::get_action_events_by_timesort($now - DAYSECS, null, null, self::LIMIT);
-        foreach ($events as $event) {
-            $time = $event->get_times()->get_sort_time()->getTimestamp();
-            $action = $event->get_action();
-            $course = $event->get_course() ? $event->get_course()->get('fullname') : '';
-            $out[] = [
-                'name' => format_string($event->get_name(), true, ['escape' => false]),
-                'course' => format_string((string)$course, true, ['escape' => false]),
-                'url' => $action ? $action->get_url()->out(false) : '',
-                'actionname' => $action ? $action->get_name() : '',
-                'time' => userdate($time, get_string('strftimedatetimeshort', 'langconfig')),
-                'overdue' => $time < $now,
-                'soon' => $time >= $now && $time < $now + DAYSECS,
-            ];
-        }
-        return $out;
     }
 
     /**

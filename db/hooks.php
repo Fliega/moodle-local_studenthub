@@ -18,7 +18,7 @@
  * Hook callbacks of local_studenthub.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -37,5 +37,13 @@ $callbacks = [
     [
         'hook' => \core_user\hook\extend_default_homepage::class,
         'callback' => [\local_studenthub\hook_callbacks::class, 'default_homepage'],
+    ],
+    [
+        'hook' => \core_course\hook\after_form_definition::class,
+        'callback' => [\local_studenthub\hook_callbacks::class, 'course_form'],
+    ],
+    [
+        'hook' => \core_course\hook\after_form_submission::class,
+        'callback' => [\local_studenthub\hook_callbacks::class, 'course_form_saved'],
     ],
 ];

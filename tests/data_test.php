@@ -35,7 +35,7 @@ require_once(__DIR__ . '/webservice_helper.php');
  * Widget data: progress, grading queue, engagement, KPIs, and every widget rendering through the AJAX path.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_studenthub\local\student_data
