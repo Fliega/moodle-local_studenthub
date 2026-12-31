@@ -229,7 +229,6 @@ after the page. [Design notes](docs/DESIGN.md) lists the source and the cache of
 
 ## Roadmap
 
-- Quiz questions with manual grading in the grading queue
 - Report builder data source for the key figures of the administrator view
 - Moodle App support
 - Widgets for learning plans, competencies, certificates and course recommendations
