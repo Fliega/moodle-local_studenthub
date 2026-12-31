@@ -391,9 +391,11 @@ final class extension_requests_test extends \advanced_testcase {
      * The timeline shows the date that counts, once, and overdue work as long as something can be done.
      */
     public function test_timeline_dates(): void {
-        $this->create_assign(['name' => 'Old', 'duedate' => time() - 5 * DAYSECS]);
-        $this->create_assign(['name' => 'Closed', 'duedate' => time() - 5 * DAYSECS, 'cutoffdate' => time() - 4 * DAYSECS]);
-        $extended = $this->create_assign(['name' => 'Extended', 'duedate' => time() - 30 * DAYSECS]);
+        // One clock for all dates, and none twice, so that the order does not depend on how fast the test runs.
+        $now = time();
+        $this->create_assign(['name' => 'Old', 'duedate' => $now - 5 * DAYSECS]);
+        $this->create_assign(['name' => 'Closed', 'duedate' => $now - 5 * DAYSECS - HOURSECS, 'cutoffdate' => $now - 4 * DAYSECS]);
+        $extended = $this->create_assign(['name' => 'Extended', 'duedate' => $now - 30 * DAYSECS]);
         $this->setAdminUser();
         $date = time() + DAYSECS;
         [$assign] = extension_requests::assignment((int)$extended->cmid, (int)get_admin()->id);
@@ -408,7 +410,7 @@ final class extension_requests_test extends \advanced_testcase {
         $this->assertFalse($timeline['Extended is due']['overdue']);
         // Many overdue items leave room for the next ones.
         $this->setAdminUser();
-        $late = time() - 2 * DAYSECS;
+        $late = $now - 2 * DAYSECS;
         for ($i = 1; $i <= 6; $i++) {
             $this->create_assign(['name' => "Late $i", 'duedate' => $late - $i * MINSECS]);
         }
