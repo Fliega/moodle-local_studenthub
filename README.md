@@ -93,7 +93,7 @@ The images are mockups with example data. They show the layout of the views.
 | Install path | `local/studenthub` |
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
-| Databases | PostgreSQL and MariaDB (tested), MySQL |
+| Databases | PostgreSQL, MariaDB and MySQL |
 | Release | 1.1.0 (stable) |
 | Dependencies | None. Optional: global search, an AI provider, a conferencing activity |
 
@@ -106,7 +106,7 @@ Figures of version 1.1.0 on Moodle 5.0 and 5.3:
 
 | What | How much |
 | --- | --- |
-| Unit tests | 48 tests with 357 checks, on PostgreSQL and MariaDB |
+| Unit tests | 48 tests with 357 checks, on PostgreSQL 17, MariaDB 11 and MySQL 8.4 |
 | Browser tests | 9 scenarios with 118 steps in Chrome and Firefox, with accessibility checks |
 | Requests for more time | 300 students in 24 courses, 135 open requests: list of a teacher in 0.05 seconds with 40 queries. Tried with a server that refuses, answers with an error or does not answer, and with two teachers at the same time |
 | Trial with realistic data (1.0.4) | 300 students in 22 courses each: progress and open submissions compared with the figures of Moodle, no difference |
