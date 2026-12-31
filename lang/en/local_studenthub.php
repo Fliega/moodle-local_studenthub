@@ -101,7 +101,6 @@ $string['compliancetag'] = 'Compliance course tag';
 $string['compliancetag_help'] = 'Courses with this tag count as compliance training. The compliance KPI is their completion rate. Leave empty to hide the figure.';
 $string['compliancetarget'] = 'Compliance target (%)';
 $string['compliancetarget_help'] = 'At or above this completion rate the compliance KPI shows "On track".';
-$string['continuewhere'] = 'Continue where you left off';
 $string['courseadmin'] = 'Course settings';
 $string['coursecompleted'] = 'Completed';
 $string['courseextensions'] = 'Requests for more time';

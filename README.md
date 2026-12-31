@@ -65,14 +65,14 @@ the layout follows them to every device. There are starting layouts for universi
 
 <br>
 
-| What | How much (version 1.1.0, Moodle 5.0 and 5.3) |
+| What | How much (version 1.1.1; the rows marked * were measured with 1.1.0) |
 |---|---|
-| Unit tests | 48 tests with 357 checks on PostgreSQL, MariaDB and MySQL |
-| Browser tests | 9 scenarios with 118 steps in Chrome and Firefox, with accessibility checks |
-| Requests for more time | 300 students in 24 courses, 135 open requests: list of a teacher in 0.05 seconds |
-| Speed | 0.1 to 0.25 seconds for the page, 0.4 to 0.5 seconds for the timeline of a student with 24 courses |
+| Unit tests | 48 tests with 357 checks, Moodle 5.3, PostgreSQL and MariaDB |
+| Browser tests | 9 scenarios with 118 steps in Firefox on Moodle 5.3, with accessibility checks; in Chrome with version 1.1.0 |
+| Requests for more time * | 300 students in 24 courses, 135 open requests: list of a teacher in 0.05 seconds |
+| Speed * | 0.1 to 0.25 seconds for the page, 0.4 to 0.5 seconds for the timeline of a student with 24 courses |
 | Compared with Moodle (1.0.4) | progress and open submissions of 300 students in 22 courses each |
-| Slow or broken connection | server that refuses, answers with an error or not at all; answers seven seconds late (1.0.4) |
+| Slow or broken connection * | server that refuses, answers with an error or not at all; answers seven seconds late (1.0.4) |
 
 Not tested: Safari, notifications by email, search servers such as Solr, commercial AI providers, and live sessions other than
 BigBlueButton. The [test plan](docs/TEST_PLAN.md) describes how to repeat the tests.

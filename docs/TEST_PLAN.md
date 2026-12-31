@@ -97,6 +97,7 @@ About 15 minutes.
   in, or due more than 14 days ago. (`test_not_offered`)
 - [ ] TP-83 **Dates.** Type a day 80 days ahead: a message, nothing is sent. The new deadline has the time of day of the old
   one. (`test_input_limits`)
+- [ ] TP-92 The card *Continue where you left off* has this heading once, followed by the name of the activity.
 
 ## Teachers
 
