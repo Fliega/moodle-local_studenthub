@@ -26,7 +26,7 @@ use local_studenthub\local\student_data;
  * Learning momentum: progress per subject as a radar, with the study streak and completed courses.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

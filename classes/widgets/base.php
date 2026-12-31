@@ -22,7 +22,7 @@ namespace local_studenthub\widgets;
  * Shared parts of the widgets.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -61,6 +61,16 @@ abstract class base implements widget_interface {
      * @return bool
      */
     public function async(): bool {
+        return false;
+    }
+
+    /**
+     * Nothing urgent by default.
+     *
+     * @param int $userid
+     * @return bool
+     */
+    public function urgent(int $userid): bool {
         return false;
     }
 

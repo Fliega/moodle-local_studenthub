@@ -22,7 +22,7 @@ namespace local_studenthub\local;
  * Plugin settings with their defaults.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -52,6 +52,8 @@ final class config {
         'shortcuts_teacher' => '',
         'shortcuts_admin' => '',
         'maxshortcuts' => 4,
+        'extensionrequests' => 1,
+        'requestdays' => 90,
     ];
 
     /**

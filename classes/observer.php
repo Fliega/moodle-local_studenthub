@@ -18,17 +18,18 @@ declare(strict_types=1);
 
 namespace local_studenthub;
 
+use local_studenthub\local\extension_requests;
 use local_studenthub\local\student_data;
 use local_studenthub\local\teacher_data;
 use local_studenthub\local\views;
 
 /**
- * Event observers: purge exactly the cache entries an event makes stale.
+ * Event observers: purge exactly the cache entries an event makes stale, and keep requests for more time in step.
  *
- * Every callback only deletes cache keys, so it costs a few microseconds in the request that triggered it.
+ * Most callbacks only delete cache keys, so they cost a few microseconds in the request that triggered them.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -129,7 +130,54 @@ final class observer {
      * @return void
      */
     public static function course_deleted(\core\event\course_deleted $event): void {
+        global $DB;
         teacher_data::purge_course((int)$event->courseid);
         \cache::make('local_studenthub', 'course_engagement')->delete((int)$event->courseid);
+        extension_requests::delete(['courseid' => (int)$event->courseid]);
+        $DB->delete_records(extension_requests::COURSETABLE, ['courseid' => (int)$event->courseid]);
+    }
+
+    /**
+     * An activity was deleted.
+     *
+     * @param \core\event\course_module_deleted $event
+     * @return void
+     */
+    public static function module_deleted(\core\event\course_module_deleted $event): void {
+        if ($event->other['modulename'] === 'assign') {
+            extension_requests::delete(['assignid' => (int)$event->other['instanceid']]);
+        }
+    }
+
+    /**
+     * A course was reset: with the submissions, Moodle removes the extensions, and the requests go with them.
+     *
+     * @param \core\event\course_reset_ended $event
+     * @return void
+     */
+    public static function course_reset(\core\event\course_reset_ended $event): void {
+        if (!empty($event->other['reset_options']['reset_assign_submissions'])) {
+            extension_requests::delete(['courseid' => (int)$event->courseid]);
+        }
+    }
+
+    /**
+     * A user was deleted.
+     *
+     * @param \core\event\user_deleted $event
+     * @return void
+     */
+    public static function user_deleted(\core\event\user_deleted $event): void {
+        extension_requests::delete(['userid' => (int)$event->objectid]);
+    }
+
+    /**
+     * A teacher granted an extension on the pages of the assignment. An open request is answered with it.
+     *
+     * @param \mod_assign\event\extension_granted $event
+     * @return void
+     */
+    public static function extension_granted(\mod_assign\event\extension_granted $event): void {
+        extension_requests::granted_elsewhere((int)$event->objectid, (int)$event->relateduserid, (int)$event->userid);
     }
 }

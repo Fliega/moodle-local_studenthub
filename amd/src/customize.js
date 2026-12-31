@@ -21,7 +21,7 @@
  * drop. Every change is saved to the user's profile at once.
  *
  * @module     local_studenthub/customize
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

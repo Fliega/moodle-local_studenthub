@@ -29,7 +29,7 @@ use renderer_base;
  * The hub page: header, switcher, shortcuts, search, widget grid and the customize drawer.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -63,7 +63,7 @@ class hub implements \renderable, \templatable {
             $items = [];
             foreach ($layout[$column] as $name) {
                 $widget = $widgets[$name];
-                $hidden = in_array($name, $layout['hidden'], true);
+                $hidden = in_array($name, $layout['hidden'], true) && !$widget->urgent($this->userid);
                 $item = ['name' => $name, 'title' => $widget->title(), 'hidden' => $hidden,
                     'locked' => in_array($name, $layout['locked'], true), 'async' => $widget->async() || $hidden,
                     'template' => $widget->template(), 'html' => ''];

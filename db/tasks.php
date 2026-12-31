@@ -18,7 +18,7 @@
  * Scheduled tasks of local_studenthub.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -31,6 +31,15 @@ $tasks = [
         'blocking' => 0,
         'minute' => '*/30',
         'hour' => '*',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
+    [
+        'classname' => \local_studenthub\task\delete_old_requests::class,
+        'blocking' => 0,
+        'minute' => 'R',
+        'hour' => '3',
         'day' => '*',
         'month' => '*',
         'dayofweek' => '*',

@@ -77,8 +77,8 @@ About 15 minutes.
 - [ ] TP-18 **Order.** Open `HUB07`, then the hub: the course comes first.
 - [ ] TP-19 **More courses.** The link below the cards says that there are 22 courses.
 - [ ] TP-20 **Text area as next activity.** `Reading 5` has no page of its own; the button opens the course.
-- [ ] TP-21 **Timeline.** `hub_s7` (group B) sees Report 1 as overdue since twelve hours, `hub_s2` (group A, three
-  days) no longer. Report 2 of `HUB01` comes with the time in the zone of the student: compare `hub_s5` and `hub_s7`.
+- [ ] TP-21 **Timeline.** `hub_s7` (group B) sees Report 1 as overdue since twelve hours, `hub_s2` (group A) since three
+  days, at most three overdue items in all. Report 2 of `HUB01` comes with the time in the zone of the student: compare `hub_s5` and `hub_s7`.
 - [ ] TP-22 **Submitted.** Hand in Report 2 of `HUB01`: it leaves the timeline.
 - [ ] TP-23 **Streak.** `hub_s4` has 12 days. The days follow the zone in the profile, also across the change to summer
   time. (`test_streak_and_clock_change`)
@@ -86,6 +86,17 @@ About 15 minutes.
 - [ ] TP-25 **Hidden grade.** The hub never shows marks: grade a report, hide the grade, and look at all widgets.
 - [ ] TP-26 **No course.** `hub_outsider` gets a page with a hint instead of courses, and no error.
 - [ ] TP-27 **Suspended.** `hub_s300` is suspended in `HUB01`: the course is not offered.
+- [ ] TP-79 **Extension.** `hub_s10` has an extension for Report 1: one entry with tomorrow's date and the word "Extended",
+  no second one with the old date. (`test_timeline_dates`)
+- [ ] TP-80 **Ask for more time.** `hub_s7` selects *Ask for more time* at Report 2 of `HUB02`, keeps the suggested day and
+  writes "Ill since Monday, p<0.05" with a second line. The deadline shows "More time requested until ...".
+  (Behat: *A teacher answers a request*)
+- [ ] TP-81 **Take back.** *Take back* removes the request, also from the queue of the teacher, and the link is back. After
+  the third request for the same report there is no link any more. (`test_repeat_withdraw_and_limit`)
+- [ ] TP-82 **Not offered.** No link at an assignment that is anonymous, for groups, without a due date, not open yet, handed
+  in, or due more than 14 days ago. (`test_not_offered`)
+- [ ] TP-83 **Dates.** Type a day 80 days ahead: a message, nothing is sent. The new deadline has the time of day of the old
+  one. (`test_input_limits`)
 
 ## Teachers
 
@@ -106,6 +117,19 @@ About 15 minutes.
 - [ ] TP-38 **Live sessions.** A BigBlueButton room that opens in two hours is listed for the teacher and for its students.
 - [ ] TP-39 **Inactive students.** The number above *Message students* counts each person once, also with several courses.
   (`test_inactive_students_counted_once`)
+- [ ] TP-84 **Approve.** `hub_teacher` sees the request from TP-80 above the queue with the text as typed. After *Approve*
+  the assignment lists the extension under *Submissions*, and the student gets a notification without the explanation.
+  (`test_ask_and_approve`)
+- [ ] TP-85 **Other date and decline.** *Other date* with a day before the deadline: a message. A later day is stored.
+  *Decline* asks first; the student sees that the request was declined and has no link. (`test_other_date_and_decline`)
+- [ ] TP-86 **Requests in groups.** The request of a student of group B in `HUB02` is shown to `hub_teacher`, but not to
+  `hub_tutor` and `hub_nogroup`, who get no notification either. (`test_separate_groups`)
+- [ ] TP-87 **Granted in the assignment.** With an open request, grant an extension on the page of the assignment: the
+  request leaves the queue. (`test_granted_elsewhere`)
+- [ ] TP-88 **Switched off.** Set *Requests for more time* to *No* in the settings of `HUB03`: the links of that course are
+  gone. Back up the course and restore it as a new one: still off. (`test_switches`, `test_backup`)
+- [ ] TP-89 **Hidden queue.** Unlock the grading queue in the blueprint and hide it as `hub_teacher`: it comes back as long as
+  a request is open. (`test_hidden_widget_shows_requests`)
 
 ## Administrators
 
@@ -142,6 +166,8 @@ About 15 minutes.
 - [ ] TP-62 The services `load_widget`, `search`, `save_layout` with a view the person does not have, an invented widget or
   course number: a message, nothing is changed.
 - [ ] TP-63 `message_inactive` as a student: refused.
+- [ ] TP-65 `decide_request` as a student, as `hub_outsider`, and with an invented number: the same refusal each time.
+  `withdraw_request` with the number of somebody else: refused. (`extension_requests_test`)
 - [ ] TP-64 A shortcut to another site, `//example.com` or `javascript:`: refused. (`layout_test`)
 
 ## Failures
@@ -158,6 +184,10 @@ About 15 minutes.
   staying on the page in TP-78.
 - [ ] TP-78 **Typed message.** Type into the message to inactive students, log out in a second tab and select *Send*: the
   browser asks before it opens the login page. Without typing, or after sending, it does not ask.
+- [ ] TP-90 **Request without answer.** Send a request for more time while the server refuses, answers with 503 or does not
+  answer: a message, after 20 seconds at most, the text is still there, and sending it again works.
+- [ ] TP-91 **Two teachers.** Open the queue as `hub_teacher` and `hub_tutor` and approve the same request in both: the second
+  one reads that it has an answer, and the list is up to date.
 - [ ] TP-73 **Two tabs.** Change the order in both: the last change counts, and no widget is lost or doubled.
 - [ ] TP-74 **Deleted course.** Delete `HUB24` while its figures wait for the task: the task ends without an error.
 - [ ] TP-75 **Tasks alone.** Run both tasks from the command line, each in its own process.
@@ -191,6 +221,17 @@ Figures of version 1.0.4 on Moodle 5.3 with PostgreSQL, one laptop, December 202
 | Message to 102 inactive students | 5.6 seconds, 102 messages | 30 seconds |
 | AI answer with a local model (7B) | 6.6 seconds | 60 seconds |
 
+Figures of version 1.1.0 on the same data, updated from 1.0.4:
+
+| What | Measured | Limit |
+| --- | --- | --- |
+| 135 open requests, list of `hub_teacher` | 0.05 seconds, 40 queries | 1 second |
+| The same for `hub_tutor`, 90 requests | 0.06 seconds, 51 queries | 1 second |
+| Hub page, all roles | 0.1 to 0.25 seconds | 1 second |
+| Timeline of a student with 24 courses, loaded after the page | 0.4 to 0.5 seconds | 1 second |
+
+Most queries of the timeline come from the assignments, about twenty for each entry of the calendar.
+
 ## Tracing a bug
 
 - Old figures: student data is kept for up to 15 minutes unless something in one of the courses changes, course figures for five, the chart and the key figures until the
@@ -201,6 +242,9 @@ Figures of version 1.0.4 on Moodle 5.3 with PostgreSQL, one laptop, December 202
   answer.
 - No streak: the standard log is off or keeps less than 60 days.
 - Somebody lacks a view: check `local/studenthub:viewstudent` or `viewteacher` in one of the courses of the person.
+- No link *Ask for more time*: check the settings of the site and the course, whether the grading queue is switched off in the
+  blueprint, the cases of TP-82, and `local/studenthub:requestextension`. The requests are in `local_studenthub_requests`:
+  status 0 is open, 1 approved, 2 declined, 3 taken back.
 - Personal layouts are in `user_preferences` with names starting with `local_studenthub_layout_`.
 
 A bug report needs the version of plugin, Moodle, database and browser, the role, the view, the steps, the message with

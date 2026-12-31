@@ -22,7 +22,7 @@
  * local/studenthub:viewstudent in at least one course. The Admin view is a system capability.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -38,6 +38,12 @@ $capabilities = [
     'local/studenthub:viewstudent' => [
         'captype' => 'read',
         'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => ['student' => CAP_ALLOW],
+    ],
+    'local/studenthub:requestextension' => [
+        'riskbitmask' => RISK_SPAM,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_MODULE,
         'archetypes' => ['student' => CAP_ALLOW],
     ],
     'local/studenthub:viewteacher' => [

@@ -17,7 +17,7 @@
 {{!
     @template local_studenthub/widget_student_tabs
 
-    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @copyright  2026 Fliega {@link http://fliega.com}
     @author     Fliega
     @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
@@ -27,7 +27,9 @@
     {
         "uniqid": "x1", "hastimeline": true, "timelineurl": "#", "badgesurl": "#", "badgesenabled": true,
         "timeline": [{"name": "Lab 2: Distributed consensus is due", "course": "Verteilte Systeme", "url": "#",
-                      "actionname": "Add submission", "time": "Tomorrow, 23:59", "overdue": false, "soon": true}],
+                      "actionname": "Add submission", "time": "Tomorrow, 23:59", "overdue": false, "soon": true,
+                      "extended": false, "canask": true, "requestopen": false, "declined": false, "assigncmid": 7,
+                      "min": "2026-10-11", "max": "2026-12-09", "value": "2026-10-13", "reasonmax": 500}],
         "hasbadges": true, "badges": [{"name": "Statistik Basics", "image": "#", "url": "#", "date": "3 October 2026"}],
         "haspods": true, "pods": [{"name": "Lerngruppe A", "course": "Grundlagen der Statistik", "members": "5 members", "url": "#"}]
     }
@@ -60,12 +62,33 @@
                 {{^hastimeline}}<p class="text-body-secondary small mb-0">{{#str}} notimeline, local_studenthub {{/str}}</p>{{/hastimeline}}
                 <ul class="list-unstyled mb-0">
                     {{#timeline}}
-                    <li class="lsh-timelineitem mb-3">
+                    <li class="lsh-timelineitem mb-3" data-region="deadline" data-cmid="{{assigncmid}}" tabindex="-1">
                         <div class="small fw-semibold">{{time}}</div>
-                        <div>{{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</div>
+                        <div>{{#url}}<a class="d-inline-block py-1" href="{{url}}">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</div>
                         <div class="small text-body-secondary">{{course}}</div>
                         {{#overdue}}<div class="small text-danger">{{#str}} overdue, local_studenthub {{/str}}</div>{{/overdue}}
                         {{#soon}}<div class="small text-warning-emphasis">{{#str}} duesoon, local_studenthub {{/str}}</div>{{/soon}}
+                        {{#extended}}<div class="small text-success-emphasis">{{#str}} extended, local_studenthub {{/str}}</div>{{/extended}}
+                        {{#requestopen}}
+                        <div class="small">{{#str}} extrequested, local_studenthub, {{requested}} {{/str}}
+                            <button type="button" class="btn btn-link btn-sm px-0 py-1 align-baseline" data-action="extwithdraw"
+                                data-id="{{requestid}}">{{#str}} extwithdraw, local_studenthub {{/str}}<span class="visually-hidden">: {{name}}</span></button></div>
+                        {{/requestopen}}
+                        {{#declined}}<div class="small text-body-secondary">{{#str}} extdeclined, local_studenthub {{/str}}</div>{{/declined}}
+                        {{#canask}}
+                        <button type="button" class="btn btn-link btn-sm px-0 py-1" data-action="exttoggle" aria-expanded="false"
+                            aria-controls="lsh-ext-{{uniqid}}-{{assigncmid}}">{{#str}} extask, local_studenthub {{/str}}<span class="visually-hidden">: {{name}}</span></button>
+                        <form class="mt-2" id="lsh-ext-{{uniqid}}-{{assigncmid}}" data-region="extask" hidden>
+                            <label class="form-label small mb-1" for="lsh-extdate-{{uniqid}}-{{assigncmid}}">{{#str}} extnewdate, local_studenthub {{/str}}</label>
+                            <input type="date" class="form-control form-control-sm mb-2" id="lsh-extdate-{{uniqid}}-{{assigncmid}}"
+                                name="date" min="{{min}}" max="{{max}}" value="{{value}}" required>
+                            <label class="form-label small mb-1" for="lsh-extreason-{{uniqid}}-{{assigncmid}}">{{#str}} extreason, local_studenthub {{/str}}</label>
+                            <textarea class="form-control form-control-sm" id="lsh-extreason-{{uniqid}}-{{assigncmid}}" name="reason" rows="2"
+                                maxlength="{{reasonmax}}" aria-describedby="lsh-exthint-{{uniqid}}-{{assigncmid}}"></textarea>
+                            <div class="form-text mb-2" id="lsh-exthint-{{uniqid}}-{{assigncmid}}">{{#str}} extreasonhint, local_studenthub {{/str}}</div>
+                            <button type="submit" class="btn btn-primary btn-sm">{{#str}} send, local_studenthub {{/str}}</button>
+                        </form>
+                        {{/canask}}
                     </li>
                     {{/timeline}}
                 </ul>

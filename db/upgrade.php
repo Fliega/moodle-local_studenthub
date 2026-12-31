@@ -18,7 +18,7 @@
  * Upgrade steps of local_studenthub.
  *
  * @package    local_studenthub
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -26,11 +26,21 @@
 /**
  * Runs the upgrade steps.
  *
- * The plugin keeps no tables of its own; settings and user preferences need no migration in 1.0.
+ * Versions before 1.1.0 had no tables of their own.
  *
  * @param int $oldversion
  * @return bool
  */
 function xmldb_local_studenthub_upgrade($oldversion) {
+    global $CFG, $DB;
+    $dbman = $DB->get_manager();
+    if ($oldversion < 2026123100) {
+        foreach (['local_studenthub_requests', 'local_studenthub_course'] as $table) {
+            if (!$dbman->table_exists($table)) {
+                $dbman->install_one_table_from_xmldb_file($CFG->dirroot . '/local/studenthub/db/install.xml', $table);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026123100, 'local', 'studenthub');
+    }
     return true;
 }

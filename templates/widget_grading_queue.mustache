@@ -17,16 +17,19 @@
 {{!
     @template local_studenthub/widget_grading_queue
 
-    @copyright  2026 Fliega {@link https://github.com/Fliega}
+    @copyright  2026 Fliega {@link http://fliega.com}
     @author     Fliega
     @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    Submissions waiting for grading across the teacher's courses.
+    Requests for more time and submissions waiting for grading across the teacher's courses.
 
     Example context (json):
     {
         "hasitems": true, "summary": "18 submissions waiting across 3 courses", "waiting": "2 days", "nextdue": "Friday",
-        "more": 0,
+        "more": 0, "hasrequests": true, "morerequests": 0,
+        "requests": [{"id": 3, "student": "Lena Weber", "course": "Neural Networks", "activity": "Lab 2", "due": "10/10/26, 23:59",
+                      "wanted": "13/10/26, 23:59", "reason": "I was ill for a week.", "late": false, "min": "2026-10-11",
+                      "value": "2026-10-13"}],
         "items": [{"course": "Neural Networks", "activity": "Lab 2 submission", "pendinglabel": "11 waiting", "due": "10/10/26",
                    "overdue": true, "url": "#", "first": true}]
     }
@@ -34,6 +37,35 @@
 <div class="card lsh-card lsh-accent lsh-accent-warning">
     <div class="card-body">
         <h2 class="h5 card-title mb-3">{{#str}} widget_grading_queue, local_studenthub {{/str}}</h2>
+        {{#hasrequests}}
+        <section class="mb-3" data-region="extrequests" aria-labelledby="lsh-extrequests-{{uniqid}}">
+            <h3 class="h6" id="lsh-extrequests-{{uniqid}}" tabindex="-1">{{#str}} extrequests, local_studenthub {{/str}}</h3>
+            <ul class="list-group list-group-flush">
+                {{#requests}}
+                <li class="list-group-item px-0" data-region="extrequest" data-id="{{id}}" data-student="{{student}}">
+                    <div class="lsh-min0"><span class="fw-semibold">{{student}}</span> · {{course}}: {{activity}}</div>
+                    <div class="small text-body-secondary">{{#str}} extwants, local_studenthub, {"due": {{#quote}}{{due}}{{/quote}}, "wanted": {{#quote}}{{wanted}}{{/quote}}} {{/str}}</div>
+                    {{#reason}}<div class="small lsh-reason border-start ps-2 mt-1">{{reason}}</div>{{/reason}}
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        {{^late}}<button type="button" class="btn btn-primary btn-sm" data-action="extapprove">{{#str}} extapprove, local_studenthub {{/str}}<span class="visually-hidden">: {{student}}, {{activity}}</span></button>{{/late}}
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-action="exttoggle" aria-expanded="false"
+                            aria-controls="lsh-extgrant-{{uniqid}}-{{id}}">{{#str}} extchangedate, local_studenthub {{/str}}<span class="visually-hidden">: {{student}}, {{activity}}</span></button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-action="extdecline">{{#str}} extdecline, local_studenthub {{/str}}<span class="visually-hidden">: {{student}}, {{activity}}</span></button>
+                    </div>
+                    <form class="mt-2" id="lsh-extgrant-{{uniqid}}-{{id}}" data-region="extgrant" hidden>
+                        <label class="form-label small mb-1" for="lsh-extgrantdate-{{uniqid}}-{{id}}">{{#str}} extnewdate, local_studenthub {{/str}}</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <input type="date" class="form-control form-control-sm w-auto" id="lsh-extgrantdate-{{uniqid}}-{{id}}" name="date"
+                                min="{{min}}" value="{{value}}" required>
+                            <button type="submit" class="btn btn-primary btn-sm">{{#str}} extapprovedate, local_studenthub {{/str}}</button>
+                        </div>
+                    </form>
+                </li>
+                {{/requests}}
+            </ul>
+            {{#morerequests}}<p class="small text-body-secondary mb-0">{{#str}} extmore, local_studenthub, {{morerequests}} {{/str}}</p>{{/morerequests}}
+        </section>
+        {{/hasrequests}}
         {{^hasitems}}<p class="text-body-secondary mb-0">{{#str}} nothingtograde, local_studenthub {{/str}}</p>{{/hasitems}}
         {{#hasitems}}
         <div class="alert alert-warning py-2 mb-3" role="status">{{summary}}</div>
