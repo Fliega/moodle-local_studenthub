@@ -10,7 +10,7 @@ Role-based Moodle dashboard and start page: students see deadlines and their nex
 
 ## Description
 
-`Local plugin` `local/studenthub`
+`Local plugin [local/studenthub]`
 
 Students, teachers and administrators each get a start page that fits them. StudentHub takes the place of the Moodle Dashboard, or you offer it as an extra page. It needs no other plugin.
 
