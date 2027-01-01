@@ -51,7 +51,7 @@
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL, MariaDB and MySQL |
-| Release | 1.1.2 (stable) |
+| Release | 1.1.3 (stable) |
 | Dependencies | None. Optional: global search, an AI provider, a conferencing activity |
 
 Progress figures need completion tracking, study streaks and daily logins need the standard log, and the figures for
