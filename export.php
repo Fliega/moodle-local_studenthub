@@ -76,5 +76,7 @@ $rows = array_map(static fn($row) => array_map($safe, $row), $rows);
     'studenthub_kpis_' . userdate($data['time'], '%Y%m%d'),
     $format,
     [get_string('kpi_name', 'local_studenthub'), get_string('kpi_value', 'local_studenthub')],
-    new ArrayIterator($rows)
+    new ArrayIterator($rows),
+    // Names of cohorts are plain text, but some formats write the cells as HTML.
+    static fn($row, bool $html = false) => $html ? array_map(static fn($value) => s($value), (array)$row) : $row
 );

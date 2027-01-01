@@ -1,6 +1,23 @@
 <!-- Copyright 2026 Fliega (http://fliega.com). GNU GPL v3 or later. -->
 # Changelog
 
+## 1.1.2 (2027-01-01)
+
+- Separate groups: a group that is only used for messages counted as a group of the course, and teachers saw people of other
+  groups through it.
+- Requests for more time: the date shown and checked is now the one of the student when a group or the student has an own
+  deadline. A request whose deadline was removed meanwhile no longer shows a day in 1970.
+- When the login ends, the page stays with everything typed and says what to do. After a new login in another tab, *Send*
+  works again. Before, the login page opened and a message to students was lost.
+- A server that does not answer no longer blocks the search, the widgets, messages and the reset.
+- The search shows its results at once and no longer waits for the answer of the AI. The policy is asked only once.
+- People who use two languages no longer get names of courses in the language of their last visit. Weekdays and cohorts in the
+  site figures are in the language of the reader.
+- Groups of courses a student has left are no longer listed.
+- Results of the global search show texts such as "p<0.05" in full, without the marks of the search server.
+- Names of cohorts are escaped in the HTML and PDF download of the site figures.
+- Two quick clicks on *Decline* ask once.
+
 ## 1.1.1 (2026-12-31)
 
 - The card *Continue where you left off* had its heading twice.

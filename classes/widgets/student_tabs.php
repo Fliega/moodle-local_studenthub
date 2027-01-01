@@ -104,20 +104,25 @@ class student_tabs extends base {
     }
 
     /**
-     * The user's groups, as study pods, with member counts. One query.
+     * The user's groups in courses with an active enrolment, as study pods, with member counts.
      *
      * @param int $userid
      * @return array[]
      */
     public static function pods(int $userid): array {
         global $DB;
+        $courseids = array_keys(enrol_get_all_users_courses($userid, true, 'id'));
+        if (!$courseids) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
         $rows = $DB->get_records_sql("SELECT g.id, g.name, g.courseid, c.fullname,
                                              (SELECT COUNT(1) FROM {groups_members} gm2 WHERE gm2.groupid = g.id) AS members
                                         FROM {groups} g
                                         JOIN {groups_members} gm ON gm.groupid = g.id AND gm.userid = :userid
                                         JOIN {course} c ON c.id = g.courseid AND c.visible = 1
-                                       WHERE g.visibility = 0
-                                    ORDER BY c.fullname, g.name", ['userid' => $userid], 0, self::LIMIT);
+                                       WHERE g.visibility = 0 AND g.courseid $insql
+                                    ORDER BY c.fullname, g.name", ['userid' => $userid] + $params, 0, self::LIMIT);
         $out = [];
         foreach ($rows as $row) {
             $context = \context_course::instance((int)$row->courseid);

@@ -109,11 +109,25 @@ final class quick_finder {
         foreach ($docs as $doc) {
             $area = \core_search\manager::get_search_area($doc->get('areaid'));
             $out[] = ['kind' => self::area_kind($doc->get('areaid')), 'kindlabel' => $area ? $area->get_visible_name() : '',
-                'title' => shorten_text(clean_param($doc->get('title'), PARAM_TEXT), 120),
-                'detail' => shorten_text(html_to_text((string)$doc->get('content'), 0, false), 140),
+                'title' => self::plain((string)$doc->get('title'), 120),
+                'detail' => self::plain((string)$doc->get('content'), 140),
                 'url' => $doc->get_doc_url()->out(false)];
         }
         return $out;
+    }
+
+    /**
+     * Shortens a text of the search index.
+     *
+     * The index holds plain text, so "p<0.05" is no tag. Solr marks the words that were found with "@@HI_S@@" and "@@HI_E@@".
+     *
+     * @param string $text
+     * @param int $length
+     * @return string
+     */
+    private static function plain(string $text, int $length): string {
+        $text = trim(preg_replace(['/@@HI_[SE]@@/', '/\s+/u'], ['', ' '], $text) ?? '');
+        return \core_text::strlen($text) <= $length ? $text : rtrim(\core_text::substr($text, 0, $length - 3)) . '...';
     }
 
     /**

@@ -44,7 +44,7 @@
                 {{#requests}}
                 <li class="list-group-item px-0" data-region="extrequest" data-id="{{id}}" data-student="{{student}}">
                     <div class="lsh-min0"><span class="fw-semibold">{{student}}</span> · {{course}}: {{activity}}</div>
-                    <div class="small text-body-secondary">{{#str}} extwants, local_studenthub, {"due": {{#quote}}{{due}}{{/quote}}, "wanted": {{#quote}}{{wanted}}{{/quote}}} {{/str}}</div>
+                    <div class="small text-body-secondary">{{#due}}{{#str}} extwants, local_studenthub, {"due": {{#quote}}{{due}}{{/quote}}, "wanted": {{#quote}}{{wanted}}{{/quote}}} {{/str}}{{/due}}{{^due}}{{#str}} extwantsnodue, local_studenthub, {{wanted}} {{/str}}{{/due}}</div>
                     {{#reason}}<div class="small lsh-reason border-start ps-2 mt-1">{{reason}}</div>{{/reason}}
                     <div class="d-flex flex-wrap gap-2 mt-2">
                         {{^late}}<button type="button" class="btn btn-primary btn-sm" data-action="extapprove">{{#str}} extapprove, local_studenthub {{/str}}<span class="visually-hidden">: {{student}}, {{activity}}</span></button>{{/late}}

@@ -26,11 +26,13 @@
 import Config from 'core/config';
 import ModalEvents from 'core/modal_events';
 import ModalSaveCancel from 'core/modal_save_cancel';
-import Notification from 'core/notification';
 import Pending from 'core/pending';
-import Policy from 'core_ai/policy';
 import {getString, getStrings} from 'core/str';
-import {call} from 'local_studenthub/api';
+import {failed} from 'local_studenthub/api';
+import {call, explain} from 'local_studenthub/request';
+
+/** @type {number} Time to wait for an AI answer. Some models need long. */
+const AI_TIMEOUT = 90000;
 
 /**
  * Creates an element with text.
@@ -49,13 +51,17 @@ const el = (tag, className, text) => {
     return node;
 };
 
+/** @type {boolean} Whether the policy was accepted before, as far as this page knows. */
+let accepted = false;
+
 /**
  * Asks for the acceptance of the AI usage policy of the site, unless the user accepted it before.
  *
  * @returns {Promise<boolean>} Whether the policy is accepted.
  */
 const policyAccepted = async() => {
-    if (await Policy.getPolicyStatus(Config.userId)) {
+    if (accepted || (await call('core_ai_get_policy_status', {userid: Config.userId})).status) {
+        accepted = true;
         return true;
     }
     const modal = await ModalSaveCancel.create({
@@ -69,15 +75,16 @@ const policyAccepted = async() => {
         removeOnClose: true,
         show: true,
     });
-    const accepted = await new Promise((resolve) => {
+    const agreed = await new Promise((resolve) => {
         modal.getRoot().on(ModalEvents.save, () => resolve(true));
-        modal.getRoot().on(`${ModalEvents.cancel} ${ModalEvents.hidden}`, () => resolve(false));
+        modal.getRoot().on(ModalEvents.hidden, () => resolve(false));
     });
-    if (accepted) {
+    if (agreed) {
         // The answer is refused until the acceptance is stored.
-        await Policy.acceptPolicy();
+        await call('core_ai_set_policy_status', {contextid: Config.contextid});
+        accepted = true;
     }
-    return accepted;
+    return agreed;
 };
 
 /**
@@ -91,8 +98,8 @@ export const init = async(state) => {
     if (!form || !panel) {
         return;
     }
-    const [noresults, resultsfor, aianswer, close, searching] = await getStrings(['noresults', 'resultsfor', 'aianswer',
-        'closeresults', 'searching'].map((key) => ({key, component: 'local_studenthub'})));
+    const [noresults, resultsfor, aianswer, aiwaiting, close, searching] = await getStrings(['noresults', 'resultsfor',
+        'aianswer', 'aiwaiting', 'closeresults', 'searching'].map((key) => ({key, component: 'local_studenthub', param: '{$a}'})));
     const field = form.elements.q;
 
     document.addEventListener('keydown', (e) => {
@@ -109,20 +116,28 @@ export const init = async(state) => {
     };
 
     let last = 0;
+    let asking = false;
     form.addEventListener('submit', async(e) => {
         e.preventDefault();
         const query = field.value.trim();
+        if (asking) {
+            // The question about the AI policy is open or on its way.
+            return;
+        }
         if (query.length < 2) {
             field.focus();
             return;
         }
         let ai = form.elements.ai && form.elements.ai.checked;
         if (ai) {
+            asking = true;
             try {
                 ai = await policyAccepted();
             } catch (error) {
                 ai = false;
-                Notification.exception(error);
+                failed(error);
+            } finally {
+                asking = false;
             }
             form.elements.ai.checked = ai;
         }
@@ -131,28 +146,27 @@ export const init = async(state) => {
         const pending = new Pending('local_studenthub/search');
         panel.hidden = false;
         panel.replaceChildren(el('div', 'card-body small text-body-secondary', searching));
-        const requests = [call('local_studenthub_search', {view: state.view, query})];
-        if (ai) {
-            // The results are worth showing without an answer, too.
-            requests.push(call('local_studenthub_ask_ai', {view: state.view, query})
-                .catch((error) => ({success: false, text: error.message})));
-        }
-        Promise.all(requests).then(([found, answer]) => {
+        // The results do not wait for the AI answer, which takes longer and may fail.
+        const answering = ai ? call('local_studenthub_ask_ai', {view: state.view, query}, AI_TIMEOUT)
+            .catch((error) => ({success: false, text: explain(error)})) : null;
+        try {
+            const found = await call('local_studenthub_search', {view: state.view, query});
             if (current !== last) {
                 return;
             }
             const body = el('div', 'card-body');
             const head = el('div', 'd-flex align-items-center mb-2');
-            head.append(el('h2', 'h6 mb-0 me-auto', resultsfor.replace('{$a}', query)));
+            head.append(el('h2', 'h6 mb-0 me-auto', resultsfor.replace('{$a}', () => query)));
             const closebutton = el('button', 'btn-close');
             closebutton.type = 'button';
             closebutton.setAttribute('aria-label', close);
             closebutton.addEventListener('click', hide);
             head.append(closebutton);
             body.append(head);
-            if (answer) {
-                const box = el('div', answer.success ? 'alert alert-info lsh-aianswer' : 'alert alert-warning');
-                box.append(el('div', 'small fw-semibold mb-1', aianswer), el('div', '', answer.text));
+            const box = el('div', 'alert alert-info');
+            const text = el('div', '', aiwaiting);
+            if (answering) {
+                box.append(el('div', 'small fw-semibold mb-1', aianswer), text);
                 body.append(box);
             }
             if (!found.results.length) {
@@ -171,13 +185,20 @@ export const init = async(state) => {
             });
             body.append(list);
             panel.replaceChildren(body);
-            return;
-        }).catch((error) => {
+            if (answering) {
+                const answer = await answering;
+                box.className = answer.success ? 'alert alert-info lsh-aianswer' : 'alert alert-warning';
+                text.textContent = answer.text;
+            }
+        } catch (error) {
+            // Nobody waits for the answer to an earlier search any more.
             if (current === last) {
                 hide();
+                failed(error);
             }
-            Notification.exception(error);
-        }).finally(() => pending.resolve());
+        } finally {
+            pending.resolve();
+        }
     });
 
     panel.addEventListener('keydown', (e) => {

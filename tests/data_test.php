@@ -424,7 +424,7 @@ final class data_test extends \advanced_testcase {
         $this->log_entry((int)$user->id, '2026-06-10 08:00 +1000', '\\core\\event\\user_loggedin');
         $data = admin_data::compute(strtotime('2026-06-10 09:00 +1000'));
         $this->assertSame([0, 0, 0, 0, 0, 0, 1], array_column($data['days'], 'value'));
-        $this->assertSame('Wed', end($data['days'])['label']);
+        $this->assertSame('2026-06-10', gmdate('Y-m-d', end($data['days'])['day'] * DAYSECS));
     }
 
     /**
@@ -476,5 +476,207 @@ final class data_test extends \advanced_testcase {
         $messages = array_values(array_filter($sink->get_messages(), static fn($m) => $m->useridto == $other->id));
         $this->assertCount(1, $messages);
         $this->assertStringContainsString('Read the chapter "p<0.05" & the tasks', $messages[0]->fullmessage);
+    }
+
+    /**
+     * A group that is only for messages does not open its members to a teacher in separate groups.
+     */
+    public function test_group_for_messages_only(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['groupmode' => SEPARATEGROUPS, 'groupmodeforce' => 1]);
+        $assign = $gen->create_module('assign', ['course' => $course->id, 'assignsubmission_onlinetext_enabled' => 1,
+            'submissiondrafts' => 0]);
+        $own = $gen->create_group(['courseid' => $course->id]);
+        $chat = $gen->create_group(['courseid' => $course->id, 'participation' => 0]);
+        $tutor = $gen->create_and_enrol($course, 'teacher');
+        $mine = $gen->create_and_enrol($course, 'student');
+        $foreign = $gen->create_and_enrol($course, 'student');
+        foreach ([[$chat, $tutor], [$chat, $foreign], [$own, $mine]] as [$group, $user]) {
+            groups_add_member($group, $user);
+        }
+        foreach ([$mine, $foreign] as $student) {
+            $this->setUser($student);
+            $gen->get_plugin_generator('mod_assign')->create_submission(['userid' => $student->id, 'cmid' => $assign->cmid,
+                'onlinetext' => 'Text']);
+        }
+        $this->setUser($tutor);
+        $seen = function () use ($tutor, $course): array {
+            $card = registry::for_view('teacher')['course_insights']->export((int)$tutor->id, [])['courses'][0];
+            $sink = $this->redirectMessages();
+            $answer = $this->call_service('local_studenthub_message_inactive', ['courseid' => $course->id, 'message' => 'Hello']);
+            $this->assertFalse($answer['error']);
+            $told = array_map(static fn($message) => (int)$message->useridto, $sink->get_messages());
+            $sink->close();
+            return [teacher_data::queue((int)$tutor->id)['total'], $card['studentslabel'],
+                teacher_data::engagement((int)$tutor->id)['inactive'], $told];
+        };
+        $this->assertSame([0, get_string('studentcount', 'local_studenthub', 0), 0, []], $seen());
+        groups_add_member($own, $tutor);
+        $this->assertSame([1, get_string('studentcount', 'local_studenthub', 1), 1, [(int)$mine->id]], $seen());
+    }
+
+    /**
+     * Switches the filter for names in several languages on.
+     */
+    private function names_in_languages(): void {
+        filter_set_global_state('multilang', TEXTFILTER_ON);
+        filter_set_applies_to_strings('multilang', true);
+        \filter_manager::reset_caches();
+    }
+
+    /**
+     * Stored data belongs to one person and one language.
+     */
+    public function test_stored_data_of_person_and_language(): void {
+        global $DB, $SESSION;
+        $this->resetAfterTest();
+        [$course, $student] = $this->setup_course();
+        $this->names_in_languages();
+        $DB->set_field('course', 'fullname', '<span lang="en" class="multilang">Statistics</span>' .
+            '<span lang="de" class="multilang">Statistik</span>', ['id' => $course->id]);
+        rebuild_course_cache((int)$course->id, true);
+        $checked = new \ReflectionProperty(student_data::class, 'checked');
+        $name = static function (\stdClass $user) use ($checked): string {
+            $checked->setValue(null, []);
+            return student_data::get((int)$user->id)['courses'][0]['fullname'];
+        };
+        $this->assertSame('Statistics', $name($student));
+        $SESSION->lang = 'de';
+        $this->assertSame('Statistik', $name($student));
+        unset($SESSION->lang);
+        $this->assertSame('Statistics', $name($student));
+
+        // Another student of the course has made no progress.
+        $other = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $this->setUser($other);
+        $this->assertSame(0, student_data::get((int)$other->id)['courses'][0]['percent']);
+        $this->assertSame(25, student_data::get((int)$student->id)['courses'][0]['percent']);
+    }
+
+    /**
+     * The task stores the figures of the site once, and everybody reads them in the own language.
+     */
+    public function test_site_figures_in_language_of_reader(): void {
+        global $SESSION;
+        $this->resetAfterTest();
+        $this->names_in_languages();
+        $gen = $this->getDataGenerator();
+        $cohort = $gen->create_cohort(['name' => '<span lang="en" class="multilang">Nurses & doctors</span>' .
+            '<span lang="de" class="multilang">Pflege</span>']);
+        cohort_add_member($cohort->id, $gen->create_user()->id);
+        $this->setAdminUser();
+        admin_data::refresh();
+        $widget = registry::for_view('admin')['cohort_analytics'];
+        $this->assertSame('Nurses & doctors', $widget->export((int)get_admin()->id, [])['cohorts'][0]['name']);
+        $SESSION->lang = 'de';
+        $data = $widget->export((int)get_admin()->id, []);
+        $this->assertSame('Pflege', $data['cohorts'][0]['name']);
+        $this->assertCount(7, array_filter(array_column($data['chart']['bars'], 'label')));
+    }
+
+    /**
+     * Groups of courses the student can no longer open are left out.
+     */
+    public function test_groups_of_a_former_course(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $student = $gen->create_user();
+        foreach (['Chemistry', 'Physics'] as $name) {
+            $course = $gen->create_course(['fullname' => $name]);
+            $gen->enrol_user($student->id, $course->id, 'student');
+            groups_add_member($gen->create_group(['courseid' => $course->id, 'name' => "Team $name"]), $student);
+        }
+        $hidden = $gen->create_group(['courseid' => $course->id, 'name' => 'Extra help', 'visibility' => GROUPS_VISIBILITY_NONE,
+            'participation' => 0]);
+        groups_add_member($hidden, $student);
+        $this->setUser($student);
+        $names = static fn(): array => array_column(widgets\student_tabs::pods((int)$student->id), 'name');
+        $this->assertSame(['Team Chemistry', 'Team Physics'], $names());
+        $enrol = $DB->get_field('enrol', 'id', ['courseid' => $course->id, 'enrol' => 'manual']);
+        enrol_get_plugin('manual')->update_user_enrol(
+            $DB->get_record('enrol', ['id' => $enrol]),
+            $student->id,
+            ENROL_USER_SUSPENDED
+        );
+        $this->assertSame(['Team Chemistry'], $names());
+    }
+
+    /**
+     * No widget of a student shows a grade, hidden or not.
+     */
+    public function test_no_widget_shows_a_grade(): void {
+        $this->resetAfterTest();
+        [$course, $student] = $this->setup_course();
+        $this->setAdminUser();
+        $instances = get_fast_modinfo($course)->get_instances_of('assign');
+        $item = \grade_item::fetch(['iteminstance' => reset($instances)->instance, 'itemmodule' => 'assign']);
+        $item->update_final_grade($student->id, 61.73);
+        $item->set_hidden(1);
+        $this->setUser($student);
+        foreach (array_keys(registry::for_view('student')) as $name) {
+            $result = $this->call_service('local_studenthub_load_widget', ['view' => 'student', 'name' => $name]);
+            $this->assertFalse($result['error'], $name);
+            $this->assertStringNotContainsString('61.7', $result['data']['data'], $name);
+        }
+    }
+
+    /**
+     * A changed submission waits again, and an assignment the teacher cannot grade is not counted.
+     */
+    public function test_queue_after_new_version_and_without_right(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $student, $teacher] = $this->setup_course();
+        $instances = get_fast_modinfo($course)->get_instances_of('assign');
+        $cm = reset($instances);
+        $this->setUser($teacher);
+        $assign = new \assign($cm->context, $cm, $course);
+        $grade = $assign->get_user_grade((int)$student->id, true);
+        $grade->grade = 50;
+        $assign->update_grade($grade);
+        $total = static function () use ($course, $teacher): int {
+            teacher_data::purge_course((int)$course->id);
+            return teacher_data::queue((int)$teacher->id)['total'];
+        };
+        $this->assertSame(0, $total());
+        $DB->set_field('assign_submission', 'timemodified', time() + 5, ['assignment' => $cm->instance]);
+        $this->assertSame(1, $total());
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        assign_capability('mod/assign:grade', CAP_PROHIBIT, $role, $cm->context->id, true);
+        $this->assertSame(0, $total());
+        $data = registry::for_view('teacher')['course_insights']->export((int)$teacher->id, []);
+        $this->assertSame(0, $data['courses'][0]['pending']);
+    }
+
+    /**
+     * The figures of the site are refused to everybody without the right, widget by widget.
+     */
+    public function test_site_figures_need_the_right(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [, $student, $teacher] = $this->setup_course();
+        admin_data::refresh();
+        $manager = $this->getDataGenerator()->create_user();
+        $role = $DB->get_field('role', 'id', ['shortname' => 'manager']);
+        role_assign($role, $manager->id, SYSCONTEXTID);
+        $refused = function (\stdClass $user): int {
+            $this->setUser($user);
+            $count = 0;
+            foreach (array_keys(registry::for_view('admin')) as $name) {
+                $result = $this->call_service('local_studenthub_load_widget', ['view' => 'admin', 'name' => $name]);
+                $count += (int)$result['error'];
+                // The name of a widget does not open it from another view either.
+                $result = $this->call_service('local_studenthub_load_widget', ['view' => 'student', 'name' => $name]);
+                $this->assertTrue($result['error'], $name);
+            }
+            return $count;
+        };
+        $all = count(registry::for_view('admin'));
+        $this->assertSame([$all, $all, 0], [$refused($student), $refused($teacher), $refused($manager)]);
+        assign_capability('local/studenthub:viewadmin', CAP_PROHIBIT, $role, SYSCONTEXTID, true);
+        \cache::make('local_studenthub', 'views')->purge();
+        $this->assertSame($all, $refused($manager));
     }
 }

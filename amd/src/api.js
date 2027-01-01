@@ -22,43 +22,20 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-/* eslint-disable promise/no-nesting, promise/no-return-wrap */
+/* eslint-disable promise/no-nesting */
 
-import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {getString} from 'core/str';
 import {add as addToast} from 'core/toast';
+import {call, explain, islost} from 'local_studenthub/request';
 
 /** @type {Object} State shared by the hub modules. */
 export const state = {view: '', layout: null, root: null, enhance: null};
 
-/**
- * Calls one web service function.
- *
- * core/ajax returns jQuery promises, which have no finally(); wrapping them gives every caller a native Promise.
- *
- * @param {string} methodname
- * @param {Object} args
- * @param {number} timeout Time to wait in milliseconds, 0 for no limit.
- * @returns {Promise}
- */
-export const call = (methodname, args, timeout = 0) =>
-    Promise.resolve(Ajax.call([{methodname, args}], true, true, false, timeout)[0]);
-
 /** @type {number} Time to wait for a change to be saved. Later changes of the layout wait for it. */
 const SAVE_TIMEOUT = 20000;
-
-/**
- * Fails when the time is up.
- *
- * In older Moodle versions core/ajax reports no failures any more once somebody was asked about leaving the page and stayed.
- *
- * @param {number} timeout Time in milliseconds.
- * @returns {Promise}
- */
-const timeUp = (timeout) => new Promise((resolve, reject) => setTimeout(() => reject(new Error('timeout')), timeout));
 
 /**
  * Calls a function that changes something, and fails when no answer comes in time.
@@ -67,7 +44,7 @@ const timeUp = (timeout) => new Promise((resolve, reject) => setTimeout(() => re
  * @param {Object} args
  * @returns {Promise}
  */
-export const callInTime = (methodname, args) => Promise.race([call(methodname, args, SAVE_TIMEOUT), timeUp(SAVE_TIMEOUT)]);
+export const callInTime = (methodname, args) => call(methodname, args, SAVE_TIMEOUT);
 
 /** @type {Promise} The last request to save the layout. */
 let lastsave = Promise.resolve();
@@ -92,19 +69,27 @@ export const saveLayout = (changes) => {
 };
 
 /**
- * Shows why a change was not saved. An answer that did not come in time has no error code.
+ * Shows why something did not work, in the page: what somebody has typed stays where it is.
+ *
+ * @param {Object} error
+ * @param {string} [text] Shown instead when no answer came in time.
+ */
+export const failed = (error, text) => {
+    if (!islost(error)) {
+        Notification.exception(error);
+        return;
+    }
+    const message = error.errorcode === 'errortimeout' && text ? text : explain(error);
+    addToast(message, {type: 'danger', autohide: false, closeButton: true});
+};
+
+/**
+ * Shows why a change was not saved.
  *
  * @param {Object} error
  * @returns {Promise}
  */
-export const saveFailed = async(error) => {
-    if (error.errorcode) {
-        Notification.exception(error);
-        return;
-    }
-    const text = await getString('savefailed', 'local_studenthub');
-    addToast(text, {type: 'danger', autohide: false, closeButton: true});
-};
+export const saveFailed = async(error) => failed(error, await getString('savefailed', 'local_studenthub'));
 
 /**
  * Loads a widget and renders its template into its slot.
@@ -116,7 +101,7 @@ export const loadWidget = (slot) => {
     const pending = new Pending('local_studenthub/widget');
     slot.dataset.async = 'loading';
     return call('local_studenthub_load_widget', {view: state.view, name: slot.dataset.widget})
-        .then(({template, data}) => Promise.resolve(Templates.renderForPromise(template, JSON.parse(data))))
+        .then(({template, data}) => Templates.renderForPromise(template, JSON.parse(data)))
         .then(({html, js}) => {
             Templates.replaceNodeContents(slot, html, js);
             slot.dataset.async = '0';

@@ -80,7 +80,8 @@ class grading_queue extends base {
                 'student' => fullname($request),
                 'course' => format_string($request->cm->get_course()->fullname, true, ['escape' => false]),
                 'activity' => $request->cm->get_formatted_name(['escape' => false]),
-                'due' => userdate($due, $format),
+                // Empty when the deadline was removed while the request was waiting.
+                'due' => $due ? userdate($due, $format) : '',
                 'wanted' => userdate((int)$request->requesteddate, $format),
                 'reason' => (string)$request->reason,
                 // The day asked for may have passed while the request was waiting. Only another day can be approved then.

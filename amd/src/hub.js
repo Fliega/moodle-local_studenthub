@@ -23,14 +23,17 @@
  */
 
 import Config from 'core/config';
-import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {add as addToast} from 'core/toast';
 import {getString} from 'core/str';
-import {state, call, saveLayout, saveFailed, loadWidget} from 'local_studenthub/api';
+import {state, failed, saveLayout, saveFailed, loadWidget} from 'local_studenthub/api';
 import * as Customize from 'local_studenthub/customize';
 import {init as extensions} from 'local_studenthub/extensions';
+import {call, prepare} from 'local_studenthub/request';
 import * as Search from 'local_studenthub/search';
+
+/** @type {number} Time to wait for messages to a whole course. They are sent one after the other. */
+const MESSAGES_TIMEOUT = 120000;
 
 /**
  * Formats seconds as h:mm:ss or mm:ss.
@@ -124,7 +127,6 @@ const outreach = (scope) => {
     form.elements.message.addEventListener('input', () => {
         unsent = true;
     });
-    // Also asked when Moodle opens the login page, because the session has ended.
     window.addEventListener('beforeunload', (e) => {
         if (unsent && document.body.contains(form)) {
             e.preventDefault();
@@ -134,10 +136,13 @@ const outreach = (scope) => {
     form.addEventListener('submit', (e) => {
         e.preventDefault();
         const button = form.querySelector('[type="submit"]');
+        if (button.disabled) {
+            return;
+        }
         button.disabled = true;
         const pending = new Pending('local_studenthub/outreach');
         call('local_studenthub_message_inactive', {courseid: parseInt(form.elements.courseid.value, 10),
-            message: form.elements.message.value})
+            message: form.elements.message.value}, MESSAGES_TIMEOUT)
             .then(({sent}) => getString('messagessent', 'local_studenthub', sent))
             .then((text) => {
                 unsent = false;
@@ -146,7 +151,7 @@ const outreach = (scope) => {
                 toggle.setAttribute('aria-expanded', 'false');
                 return;
             })
-            .catch(Notification.exception)
+            .catch(async(error) => failed(error, await getString('messagestimeout', 'local_studenthub')))
             .finally(() => {
                 button.disabled = false;
                 pending.resolve();
@@ -190,7 +195,7 @@ const shortcuts = () => {
             remove.className = 'btn btn-sm btn-link lsh-unpin p-0 ms-1';
             remove.dataset.action = 'unpin';
             remove.dataset.index = String(index);
-            remove.title = state.strings.unpin.replace('{$a}', shortcut.label);
+            remove.title = state.strings.unpin.replace('{$a}', () => shortcut.label);
             remove.innerHTML = '<span aria-hidden="true">&times;</span>';
             const hidden = document.createElement('span');
             hidden.className = 'visually-hidden';
@@ -265,7 +270,10 @@ export const init = async(options) => {
     state.maxshortcuts = options.maxshortcuts;
     state.wwwroot = Config.wwwroot;
     state.enhance = enhance;
-    state.strings = {unpin: await getString('unpin', 'local_studenthub')};
+    [state.strings] = await Promise.all([
+        getString('unpin', 'local_studenthub', '{$a}').then((unpin) => ({unpin})),
+        prepare(),
+    ]);
     enhance(root);
     root.querySelectorAll('[data-widget][data-async="1"]').forEach((slot) => {
         if (!slot.hidden) {

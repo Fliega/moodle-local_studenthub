@@ -349,4 +349,57 @@ final class services_test extends \advanced_testcase {
         $this->assertSame('', $momentum['html']);
         $this->assertNotEmpty($output->render_from_template('local_studenthub/hub', $context));
     }
+
+    /**
+     * Results of the global search are plain text, whatever signs they contain.
+     */
+    public function test_global_search_texts(): void {
+        global $CFG;
+        $this->resetAfterTest();
+        require_once($CFG->dirroot . '/search/tests/fixtures/mock_search_engine.php');
+        $CFG->enableglobalsearch = true;
+        $CFG->searchengine = 'simpledb';
+        set_config('globalsearch', 1, 'local_studenthub');
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $this->setUser($gen->create_and_enrol($course, 'student'));
+        $engine = new class extends \mock_search\engine {
+            /** @var array Texts of the results. */
+            public array $texts = [];
+
+            /**
+             * The stored results.
+             *
+             * @param \stdClass $data
+             * @param mixed $usercontexts
+             * @param int $limit
+             * @return array
+             */
+            public function execute_query($data, $usercontexts, $limit = 0) {
+                $docs = [];
+                foreach ($this->texts as $id => [$title, $content]) {
+                    $doc = new \core_search\document($id, 'mod_page', 'activity');
+                    $doc->set('title', $title);
+                    $doc->set('content', $content);
+                    $doc->set_doc_url(new \moodle_url('/mod/page/view.php', ['id' => $id]));
+                    $docs[] = $doc;
+                }
+                return $docs;
+            }
+        };
+        $engine->texts = [
+            1 => ['Is p<0.05 enough?', "Only with n>30,\n  A & B"],
+            2 => ['@@HI_S@@Regression@@HI_E@@ in R', 'Use x <- @@HI_S@@regression@@HI_E@@(y)'],
+            3 => [str_repeat('Ä', 200), ''],
+        ];
+        $instance = new \ReflectionProperty(\core_search\manager::class, 'instance');
+        $instance->setValue(null, new \core_search\manager($engine));
+        $answer = $this->call_service('local_studenthub_search', ['view' => 'student', 'query' => 'regression']);
+        \core_search\manager::clear_static();
+        $this->assertFalse($answer['error'], json_encode($answer));
+        $this->assertSame('global', $answer['data']['engine']);
+        $results = $answer['data']['results'];
+        $this->assertSame(['Is p<0.05 enough?', 'Regression in R', str_repeat('Ä', 117) . '...'], array_column($results, 'title'));
+        $this->assertSame(['Only with n>30, A & B', 'Use x <- regression(y)', ''], array_column($results, 'detail'));
+    }
 }

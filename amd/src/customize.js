@@ -30,7 +30,7 @@ import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {add as addToast} from 'core/toast';
 import {getString} from 'core/str';
-import {call, saveLayout, saveFailed, loadWidget} from 'local_studenthub/api';
+import {callInTime, saveLayout, saveFailed, loadWidget} from 'local_studenthub/api';
 
 /** @type {Object|null} Hub state. */
 let state = null;
@@ -284,7 +284,7 @@ export const init = (hubstate) => {
     box.querySelector('[data-action="reset"]').addEventListener('click', () => {
         Promise.all([getString('resetconfirm', 'local_studenthub'), getString('resetdefault', 'local_studenthub')])
             .then(([question, title]) => Notification.saveCancelPromise(title, question, title))
-            .then(() => call('local_studenthub_reset_layout', {view: state.view}))
+            .then(() => callInTime('local_studenthub_reset_layout', {view: state.view}))
             .then(() => getString('layoutreset', 'local_studenthub'))
             .then((text) => {
                 addToast(text);
@@ -293,9 +293,7 @@ export const init = (hubstate) => {
             })
             .catch((error) => {
                 // Cancelling the confirmation rejects without an error object.
-                if (error && error.message) {
-                    Notification.exception(error);
-                }
+                return error && error.message ? saveFailed(error) : null;
             });
     });
     dragAndDrop();

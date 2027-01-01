@@ -498,4 +498,144 @@ final class extension_requests_test extends \advanced_testcase {
             $this->assertSame($allowed, extension_requests::course_allows((int)$course->id));
         }
     }
+
+    /**
+     * A group that is only for messages neither shows a request nor leads to a notification.
+     */
+    public function test_group_for_messages_only(): void {
+        $generator = $this->getDataGenerator();
+        $this->assign = $this->create_assign(['groupmode' => SEPARATEGROUPS]);
+        $tutor = $generator->create_and_enrol($this->course, 'teacher');
+        $chat = $generator->create_group(['courseid' => $this->course->id, 'participation' => 0]);
+        groups_add_member($chat, $tutor);
+        groups_add_member($chat, $this->student);
+        $messages = $this->redirectMessages();
+        $this->assertFalse($this->ask(5)['error']);
+        $this->assertSame([(int)$this->teacher->id], array_map(static fn($m) => (int)$m->useridto, $messages->get_messages()));
+        $this->setUser($tutor);
+        $this->assertSame([], extension_requests::open_for((int)$tutor->id));
+        $this->assert_refused('exterrordecide', $this->decide(true, '', $tutor));
+        $this->assertSame(0, $this->extension());
+    }
+
+    /**
+     * Nobody takes back the request of somebody else or answers the own one.
+     */
+    public function test_foreign_and_own_requests(): void {
+        $this->ask(5, 'Private reason');
+        $id = (int)$this->request()->id;
+        $classmate = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        foreach ([$classmate, $this->teacher] as $user) {
+            $this->setUser($user);
+            $this->assert_refused('exterroranswered', $this->call_service('local_studenthub_withdraw_request', ['id' => $id]));
+        }
+        $this->assertSame('Private reason', $this->request()->reason);
+
+        // A student who also helps as a teacher sees all requests but the own one.
+        $this->getDataGenerator()->enrol_user($this->student->id, $this->course->id, 'editingteacher');
+        $this->ask(4, '', null, $classmate);
+        $this->setUser($this->student);
+        $open = extension_requests::open_for((int)$this->student->id);
+        $this->assertSame([(int)$classmate->id], array_map(static fn($row) => (int)$row->userid, array_values($open)));
+        $this->assert_refused('exterrordecide', $this->decide(true, '', $this->student));
+        $this->assertSame(0, $this->extension());
+    }
+
+    /**
+     * The date of a group counts for its members: for the days on offer, the request and the answer.
+     */
+    public function test_exception_for_a_group(): void {
+        global $DB;
+        $generator = $this->getDataGenerator();
+        $group = $generator->create_group(['courseid' => $this->course->id]);
+        groups_add_member($group, $this->student);
+        $classmate = $generator->create_and_enrol($this->course, 'student');
+        $own = time() + 10 * DAYSECS;
+        $DB->insert_record('assign_overrides', ['assignid' => $this->assign->id, 'groupid' => $group->id, 'sortorder' => 1,
+            'duedate' => $own]);
+        // Before the date of the group, more time would be less.
+        $this->assert_refused('exterrordate', $this->ask(9));
+        $this->assertFalse($this->ask(12)['error']);
+        $this->assertFalse($this->ask(9, '', null, $classmate)['error']);
+        $this->setUser($this->teacher);
+        $due = array_column((new grading_queue())->export((int)$this->teacher->id, [])['requests'], 'due');
+        $format = get_string('strftimedatetimeshort', 'langconfig');
+        $this->assertEqualsCanonicalizing([userdate($own, $format), userdate($this->assign->duedate, $format)], $due);
+        $this->assert_refused('exterrorgrant', $this->decide(true, extension_requests::day(time() + 9 * DAYSECS)));
+        $this->assertFalse($this->decide(true)['error']);
+        $this->assertSame(extension_requests::day(time() + 12 * DAYSECS), extension_requests::day($this->extension()));
+    }
+
+    /**
+     * The teacher moves or removes the deadline while a request waits.
+     */
+    public function test_deadline_changed_meanwhile(): void {
+        global $DB;
+        $this->ask(5);
+        $request = function (int $due) use ($DB): array {
+            $DB->set_field('assign', 'duedate', $due, ['id' => $this->assign->id]);
+            $this->setUser($this->teacher);
+            return (new grading_queue())->export((int)$this->teacher->id, [])['requests'][0];
+        };
+        $this->assertFalse($request((int)$this->assign->duedate)['late']);
+
+        // Now everybody has more time than was asked for.
+        $later = $request(time() + 8 * DAYSECS);
+        $this->assertTrue($later['late']);
+        $this->assertStringNotContainsString('extapprove"', $this->render_queue(['hasrequests' => true, 'requests' => [$later]]));
+        $this->assert_refused('exterrorgrant', $this->decide(true));
+        $this->assertSame([extension_requests::OPEN, 0], [(int)$this->request()->status, $this->extension()]);
+
+        // Without a deadline, no date from 1970 is shown.
+        $none = $request(0);
+        $html = $this->render_queue(['hasrequests' => true, 'requests' => [$none]]);
+        $this->assertStringNotContainsString(userdate(0, get_string('strftimedatetimeshort', 'langconfig')), $html);
+        $this->assertStringContainsString($none['wanted'], $html);
+
+        $request(time() + 3 * DAYSECS);
+        $this->assertFalse($this->decide(true)['error']);
+        $this->assertSame((int)$this->request()->requesteddate, $this->extension());
+    }
+
+    /**
+     * Two teachers answer the same request: the first answer stays, and the student is told once.
+     */
+    public function test_two_teachers(): void {
+        $second = $this->getDataGenerator()->create_and_enrol($this->course, 'teacher');
+        $this->ask(5);
+        $messages = $this->redirectMessages();
+        $events = $this->redirectEvents();
+        $this->assertFalse($this->decide(true)['error']);
+        $extension = $this->extension();
+        $later = extension_requests::day(time() + 20 * DAYSECS);
+        $this->assert_refused('exterroranswered', $this->decide(true, $later, $second));
+        $this->assert_refused('exterroranswered', $this->decide(false, '', $second));
+        $row = $this->request();
+        $this->assertSame([$extension, (int)$this->teacher->id], [$this->extension(), (int)$row->deciderid]);
+        $this->assertCount(1, $messages->get_messages());
+        $this->assertCount(1, array_filter($events->get_events(), static fn($e) => $e instanceof event\extension_request_decided));
+    }
+
+    /**
+     * Student and teacher live in different time zones: the day in the field of the teacher means the date asked for.
+     */
+    public function test_time_zones(): void {
+        global $DB;
+        $DB->set_field('user', 'timezone', 'Pacific/Auckland', ['id' => $this->student->id]);
+        $DB->set_field('user', 'timezone', 'America/Los_Angeles', ['id' => $this->teacher->id]);
+        $this->student = $DB->get_record('user', ['id' => $this->student->id]);
+        $this->teacher = $DB->get_record('user', ['id' => $this->teacher->id]);
+        $messages = $this->redirectMessages();
+        $this->assertFalse($this->ask(5)['error']);
+        $wanted = (int)$this->request()->requesteddate;
+        $format = get_string('strftimedatetime', 'langconfig');
+        $asked = $messages->get_messages()[0]->fullmessage;
+        $this->assertStringContainsString(userdate($wanted, $format, 'America/Los_Angeles'), $asked);
+        $this->setUser($this->teacher);
+        $item = (new grading_queue())->export((int)$this->teacher->id, [])['requests'][0];
+        $this->assertFalse($this->decide(true, $item['value'])['error']);
+        $this->assertSame($wanted, $this->extension());
+        $told = $messages->get_messages()[1]->fullmessage;
+        $this->assertStringContainsString(userdate($wanted, $format, 'Pacific/Auckland'), $told);
+    }
 }

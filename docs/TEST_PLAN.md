@@ -47,6 +47,7 @@ To start again, delete the four categories "Hub: ...", the two cohorts and the u
 | --- | --- | --- |
 | Unit tests | `vendor/bin/phpunit --testsuite local_studenthub_testsuite` | no failure, nothing skipped |
 | One test | `vendor/bin/phpunit --filter test_ontime_with_exceptions` | no failure |
+| JavaScript | `node --test 'tests/js/*.test.mjs'` in the folder of the plugin, Node.js 22.15 or later | `fail 0` |
 | Browser | `php admin/tool/behat/cli/run.php --tags=@local_studenthub` | all scenarios pass |
 | Code style | `moodle-plugin-ci phpcs --max-warnings 0` | no output |
 | JavaScript, styles | `moodle-plugin-ci grunt --max-lint-warnings 0` | `amd/build` unchanged |
@@ -97,6 +98,11 @@ About 15 minutes.
   in, or due more than 14 days ago. (`test_not_offered`)
 - [ ] TP-83 **Dates.** Type a day 80 days ahead: a message, nothing is sent. The new deadline has the time of day of the old
   one. (`test_input_limits`)
+- [ ] TP-93 **Own deadline.** Give `hub_s7` or the group an own due date in an assignment: the request starts from this date and
+  is measured against it.
+- [ ] TP-94 **Former course.** Remove a student from a course with groups: the groups of this course are no longer listed.
+- [ ] TP-95 **Two languages.** Open the hub in English, change to German and open it again: names of courses with texts in two
+  languages are German.
 - [ ] TP-92 The card *Continue where you left off* has this heading once, followed by the name of the activity.
 
 ## Teachers
@@ -131,6 +137,11 @@ About 15 minutes.
   gone. Back up the course and restore it as a new one: still off. (`test_switches`, `test_backup`)
 - [ ] TP-89 **Hidden queue.** Unlock the grading queue in the blueprint and hide it as `hub_teacher`: it comes back as long as
   a request is open. (`test_hidden_widget_shows_requests`)
+- [ ] TP-96 **Group for messages.** Put `hub_teacher` and a student of group B into a group without participation: the student
+  does not appear in the grading queue, nor among the inactive students.
+- [ ] TP-97 **Deadline changed.** Move or remove the deadline while a request is waiting: the queue shows the present state, and no
+  day in 1970.
+- [ ] TP-98 **Time zones.** Student in Auckland, teacher in Los Angeles: both see the same moment, each in the own zone.
 
 ## Administrators
 
@@ -179,16 +190,19 @@ About 15 minutes.
   result stays.
 - [ ] TP-76 **Quick moves.** With slow answers press an arrow in the drawer three times. After a reload the widget is where it
   was last.
-- [ ] TP-72 **Ended session.** Log out in a second tab, then move a widget: the login page or a message, no endless wait.
-- [ ] TP-77 **No answer.** Let the first request that saves the layout hang and pin a shortcut meanwhile. The button is
-  locked, after 20 seconds a message appears, and the shortcut is stored. The same on the oldest supported Moodle after
-  staying on the page in TP-78.
-- [ ] TP-78 **Typed message.** Type into the message to inactive students, log out in a second tab and select *Send*: the
-  browser asks before it opens the login page. Without typing, or after sending, it does not ask.
+- [ ] TP-72 **Ended session.** Log out in a second tab, then move a widget: the page stays and says that the login has ended. Log
+  in again in the second tab and move the widget once more: it is where it was put, also after a reload.
+- [ ] TP-77 **No answer.** Let the first request that saves the layout hang and pin a shortcut meanwhile. After the time limit a
+  message appears, and the next change is saved.
+- [ ] TP-78 **Typed message.** Type into the message to inactive students, log out in a second tab and select *Send*: a message,
+  the text stays. Log in again in the second tab and select *Send* again: each student gets the message once.
 - [ ] TP-90 **Request without answer.** Send a request for more time while the server refuses, answers with 503 or does not
   answer: a message, after 20 seconds at most, the text is still there, and sending it again works.
 - [ ] TP-91 **Two teachers.** Open the queue as `hub_teacher` and `hub_tutor` and approve the same request in both: the second
   one reads that it has an answer, and the list is up to date.
+- [ ] TP-99 **Site figures.** Run the task in an English site and open the figures in German: weekdays and cohorts are German.
+- [ ] TP-100 **Search server.** With Solr, search "p<0.05": the title is complete and has no "@@HI_S@@".
+- [ ] TP-101 **Slow model.** With an AI provider that needs a minute, the results of the search are there at once.
 - [ ] TP-73 **Two tabs.** Change the order in both: the last change counts, and no widget is lost or doubled.
 - [ ] TP-74 **Deleted course.** Delete `HUB24` while its figures wait for the task: the task ends without an error.
 - [ ] TP-75 **Tasks alone.** Run both tasks from the command line, each in its own process.

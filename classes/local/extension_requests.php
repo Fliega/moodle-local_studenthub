@@ -139,6 +139,8 @@ final class extension_requests {
      * @return int 0 without a due date.
      */
     public static function effective_due(\assign $assign, int $userid): int {
+        // Without this call the assignment knows nothing of dates set for one group or one person.
+        $assign->update_effective_access($userid);
         $due = (int)$assign->get_instance($userid)->duedate;
         return $due ? max($due, self::extension($assign, $userid)) : 0;
     }
@@ -538,7 +540,7 @@ final class extension_requests {
         ) {
             return null;
         }
-        $groups = groups_get_all_groups((int)$cm->course, $teacherid, (int)$cm->groupingid);
+        $groups = groups_get_all_groups((int)$cm->course, $teacherid, (int)$cm->groupingid, 'g.*', false, true);
         [$insql, $params] = $DB->get_in_or_equal(array_keys($groups), SQL_PARAMS_NAMED, 'g', true, 0);
         return $DB->get_records_select_menu('groups_members', "groupid $insql", $params, '', 'DISTINCT userid, userid AS id');
     }
