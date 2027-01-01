@@ -45,11 +45,30 @@ final class admin_data {
     public static function get(): ?array {
         $data = \cache::make('local_studenthub', 'admin_kpis')->get(self::KEY);
         if (is_array($data)) {
-            return $data;
+            return self::localise($data);
         }
         $task = new \local_studenthub\task\compute_site_kpis();
         \core\task\manager::queue_adhoc_task($task, true);
         return null;
+    }
+
+    /**
+     * Adds the names of the days and the cohorts in the language of the reader. The task runs without one.
+     *
+     * @param array $data Result of compute()
+     * @return array
+     */
+    private static function localise(array $data): array {
+        foreach ($data['days'] as &$day) {
+            $day['label'] = userdate($day['day'] * DAYSECS + 12 * HOURSECS, '%a', 'UTC');
+        }
+        unset($day);
+        foreach ($data['cohorts'] as &$cohort) {
+            $context = \context::instance_by_id($cohort['contextid'], IGNORE_MISSING) ?: \context_system::instance();
+            $cohort['name'] = format_string($cohort['name'], true, ['context' => $context, 'escape' => false]);
+        }
+        unset($cohort);
+        return $data;
     }
 
     /**
@@ -108,7 +127,7 @@ final class admin_data {
 
         $days = [];
         foreach (array_slice($daily, 7, null, true) as $day => $count) {
-            $days[] = ['day' => $day, 'label' => userdate($day * DAYSECS + 12 * HOURSECS, '%a', 'UTC'), 'value' => $count];
+            $days[] = ['day' => $day, 'value' => $count];
         }
         return [
             'time' => $now,
@@ -225,10 +244,8 @@ final class admin_data {
         foreach ($cohorts as $cohort) {
             $rate = $rates[$cohort->id] ?? null;
             $out[] = ['id' => (int)$cohort->id,
-                'name' => format_string($cohort->name, true, [
-                    'context' => \context::instance_by_id((int)$cohort->contextid),
-                    'escape' => false,
-                ]),
+                'name' => $cohort->name,
+                'contextid' => (int)$cohort->contextid,
                 'members' => (int)$cohort->members,
                 'percent' => $rate && (int)$rate->total ? (int)round(100 * (int)$rate->done / (int)$rate->total) : null];
         }

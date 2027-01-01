@@ -82,3 +82,62 @@ Feature: Teacher view of the hub
     And I visit "/local/studenthub/index.php"
     Then I should see "Essay 1 is due"
     And I should not see "Ask for more time"
+
+  Scenario: A tutor in separate groups sees and answers only the own group, whatever chat groups there are
+    Given the following "users" exist:
+      | username | firstname | lastname | email                |
+      | tutor1   | Amina     | Diallo   | tutor1@example.com   |
+      | student2 | Tomás     | O'Brien  | student2@example.com |
+    And the following "courses" exist:
+      | fullname      | shortname | groupmode | groupmodeforce |
+      | Field methods | FIELD     | 1         | 1              |
+    And the following "course enrolments" exist:
+      | user     | course | role    |
+      | tutor1   | FIELD  | teacher |
+      | student1 | FIELD  | student |
+      | student2 | FIELD  | student |
+    And the following "groups" exist:
+      | name      | course | idnumber | participation |
+      | North     | FIELD  | north    | 1             |
+      | Excursion | FIELD  | chat     | 0             |
+    And the following "group members" exist:
+      | user     | group |
+      | tutor1   | north |
+      | student1 | north |
+      | tutor1   | chat  |
+      | student2 | chat  |
+    And the following "activities" exist:
+      | activity | name      | course | assignsubmission_onlinetext_enabled | submissiondrafts | duedate      |
+      | assign   | Soil data | FIELD  | 1                                   | 0                | ##tomorrow## |
+    And the following "mod_assign > submissions" exist:
+      | assign    | user     | onlinetext |
+      | Soil data | student1 | Sand, n>30 |
+      | Soil data | student2 | Clay, n<30 |
+    And I am on the "Homepage" page logged in as "student2"
+    And I visit "/local/studenthub/index.php"
+    When I am on the "Homepage" page logged in as "tutor1"
+    And I visit "/local/studenthub/index.php?view=teacher"
+    Then I should see "Soil data" in the "section[data-widget='grading_queue']" "css_element"
+    And I should see "1 waiting" in the "section[data-widget='grading_queue']" "css_element"
+    And I should see "1 students" in the "section[data-widget='course_insights']" "css_element"
+
+  Scenario: A message to inactive students survives the end of the login
+    Given I log in as "teacher1"
+    And I visit "/local/studenthub/index.php?view=teacher"
+    And I click on "Message students" "button"
+    And I set the field "Message" to "Shall we talk about A & B on Monday?"
+    And I open a tab named "Second" on the "Homepage" page
+    And I log out
+    And I switch to the main window
+    When I press "Send"
+    Then I should see "You are no longer logged in, so this did not work."
+    And the field "Message" matches value "Shall we talk about A & B on Monday?"
+    And I switch to "Second" tab
+    And I log in as "teacher1"
+    And I switch to the main window
+    And I press "Send"
+    And I should see "1 messages sent."
+    And I should not see "Shall we talk about A & B on Monday?"
+    And I am on the "Homepage" page logged in as "student1"
+    And I visit "/message/index.php"
+    And I should see "Shall we talk about A & B on Monday?"

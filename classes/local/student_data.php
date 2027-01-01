@@ -64,6 +64,10 @@ final class student_data {
      * @return bool
      */
     private static function is_current(array $data, int $userid): bool {
+        // Names of courses and activities are stored in the language they were read in.
+        if (($data['language'] ?? '') !== current_language()) {
+            return false;
+        }
         $versions = $data['versions'] ?? [];
         if ($versions != self::versions(array_keys($versions))) {
             return false;
@@ -112,7 +116,8 @@ final class student_data {
     public static function build(int $userid): array {
         global $DB;
         $courseids = views::courses_with($userid, 'local/studenthub:viewstudent');
-        $result = ['courses' => [], 'resume' => null, 'streak' => self::streak($userid), 'completed' => 0, 'subjects' => []];
+        $result = ['courses' => [], 'resume' => null, 'streak' => self::streak($userid), 'completed' => 0, 'subjects' => [],
+            'language' => current_language()];
         if (!$courseids) {
             return $result;
         }

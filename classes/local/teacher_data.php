@@ -270,7 +270,7 @@ final class teacher_data {
             unset($entries[$assignid]);
         }
         foreach ($limited as $groupingid => $assignids) {
-            $groupids = array_map('intval', array_keys(groups_get_all_groups($courseid, $userid, $groupingid)));
+            $groupids = self::own_groups($courseid, $userid, $groupingid);
             $entries += array_column(self::grading_counts([$courseid], $assignids, $groupids)[$courseid] ?? [], null, 'assignid');
         }
         return $entries;
@@ -505,7 +505,19 @@ final class teacher_data {
         ) {
             return null;
         }
-        return array_map('intval', array_keys(groups_get_all_groups($courseid, $userid)));
+        return self::own_groups($courseid, $userid);
+    }
+
+    /**
+     * Groups that separate the students of a teacher. Groups that are only for messages open nothing.
+     *
+     * @param int $courseid
+     * @param int $userid
+     * @param int $groupingid 0 for all groups of the course.
+     * @return int[]
+     */
+    private static function own_groups(int $courseid, int $userid, int $groupingid = 0): array {
+        return array_map('intval', array_keys(groups_get_all_groups($courseid, $userid, $groupingid, 'g.*', false, true)));
     }
 
     /**

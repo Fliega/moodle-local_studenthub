@@ -31,6 +31,9 @@ import {callInTime, loadWidget, saveFailed} from 'local_studenthub/api';
 /** @type {Set<HTMLFormElement>} Forms with an explanation that has not been sent. */
 const unsent = new Set();
 
+/** @type {WeakSet<HTMLElement>} Requests whose question about declining is open. */
+const asking = new WeakSet();
+
 /**
  * Asks before the page is left with an unsent explanation.
  *
@@ -104,6 +107,10 @@ const toggle = (button) => {
  * @param {HTMLElement} box
  */
 const decline = async(box) => {
+    if (asking.has(box)) {
+        return;
+    }
+    asking.add(box);
     const [title, question, label] = await Promise.all([
         getString('extdecline', 'local_studenthub'),
         // The question is inserted as HTML, so the name is escaped.
@@ -114,6 +121,8 @@ const decline = async(box) => {
         await Notification.saveCancelPromise(title, question, label);
     } catch {
         return;
+    } finally {
+        asking.delete(box);
     }
     send(box, 'local_studenthub_decide_request', {id: parseInt(box.dataset.id, 10), approve: false},
         '[data-region="extrequests"] h3');

@@ -33,6 +33,12 @@ vendor/bin/phpunit --testsuite local_studenthub_testsuite
 php admin/tool/behat/cli/run.php --tags=@local_studenthub
 ```
 
+The JavaScript tests need neither Moodle nor a browser, only Node.js 22.15 or later. From the folder of the plugin:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
 The [test plan](docs/TEST_PLAN.md) has the cases for a check by hand, a script for test data and a trial with realistic
 numbers. Add a case for a new function or a fixed fault.
 
