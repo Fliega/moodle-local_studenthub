@@ -1,6 +1,11 @@
 <!-- Copyright 2026 Fliega (http://fliega.com). GNU GPL v3 or later. -->
 # Changelog
 
+## 1.1.3 (2027-01-01)
+
+- When two requests failed at the same moment because the login had ended, one of them still reported an ended login after somebody
+  had logged in again.
+
 ## 1.1.2 (2027-01-01)
 
 - Separate groups: a group that is only used for messages counted as a group of the course, and teachers saw people of other

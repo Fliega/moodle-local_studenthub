@@ -160,6 +160,24 @@ test('after logging in again in another tab, the same text can be sent', async()
     assert.equal(seen.toasts.at(-1).message, 'Asked');
 });
 
+test('two requests that fail at the same moment after a new login both go through with the new key', async() => {
+    await open();
+    const {call} = await load('request');
+    const config = stubsOfMoodle('core/config');
+    const old = config.sesskey;
+    server.answers({
+        request_extension: () => {
+            if (config.sesskey === old) {
+                throw refusal('invalidsesskey');
+            }
+            return {done: true};
+        },
+        'page.php': 'M.cfg = {"sesskey":"fresh","userId":3}',
+    });
+    const ask = () => call('local_studenthub_request_extension', {});
+    assert.deepEqual(await Promise.all([ask(), ask()]), [{done: true}, {done: true}]);
+});
+
 test('declining asks once, shows the name as text and goes to the next request', async() => {
     await open({view: 'teacher', main: [['grading_queue', queue()]]});
     server.answers({decide_request: {message: 'Declined'}});

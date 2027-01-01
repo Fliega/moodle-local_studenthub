@@ -65,11 +65,11 @@ the layout follows them to every device. There are starting layouts for universi
 
 <br>
 
-| What | How much (version 1.1.2; the rows marked * were measured with 1.1.0) |
+| What | How much (version 1.1.3; the rows marked * were measured with 1.1.0) |
 |---|---|
 | Unit tests | 62 tests with 452 checks, Moodle 5.3, PostgreSQL and MariaDB |
 | Browser tests | 11 scenarios with 161 steps in Chrome on Moodle 5.3, with accessibility checks; in Firefox with version 1.1.1 |
-| JavaScript tests | 36 tests, also with a server that refuses, hangs or has ended the login |
+| JavaScript tests | 37 tests, also with a server that refuses, hangs or has ended the login |
 | Requests for more time * | 300 students in 24 courses, 135 open requests: list of a teacher in 0.05 seconds |
 | Speed * | 0.1 to 0.25 seconds for the page, 0.4 to 0.5 seconds for the timeline of a student with 24 courses |
 | Compared with Moodle (1.0.4) | progress and open submissions of 300 students in 22 courses each |
